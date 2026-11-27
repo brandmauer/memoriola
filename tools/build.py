@@ -1,0 +1,540 @@
+import argparse
+import configparser
+import csv
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if os.path.isfile(os.path.join(HERE, "gensite", "__init__.py")):   # build.py лежит в tools: корень проекта выше
+    TOOLS, ROOT = HERE, os.path.dirname(HERE)
+else:                                                              # gensite_onefile.py или build.py рядом с папкой tools
+    TOOLS, ROOT = os.path.join(HERE, "tools"), HERE
+
+
+def _need_package():
+    """Находит папку gensite (пакет) рядом со скриптом. Если её нет, объясняет, что делать."""
+    if "gensite" in sys.modules:           # запуск из одного файла gensite_onefile.py
+        return
+    for base in (TOOLS, HERE, ROOT, os.path.join(ROOT, "gensite"), os.getcwd(), os.path.join(os.getcwd(), "gensite")):
+        if os.path.isfile(os.path.join(base, "gensite", "__init__.py")):
+            sys.path.insert(0, base)
+            return
+    print("Не найдена папка gensite с модулями программы рядом с build.py.")
+    print("Искал в: %s" % HERE)
+    print("Распакуйте архив целиком: build.py лежит в папке tools рядом с папкой gensite, а project лежит на уровень выше.")
+    print("Или возьмите один файл gensite_onefile.py: он работает без остальных папок.")
+    try:
+        input("\nНажмите Enter, чтобы закрыть окно...")
+    except EOFError:
+        pass
+    sys.exit(2)
+
+
+_need_package()
+
+from gensite import __version__, faces, gedcom, geo, media, model, plugins, render, textio
+
+DEFAULTS = {"title": "Семейный архив", "subtitle": "Люди, документы и фотографии в одном архиве.",
+            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "faces_unconfirmed": "show",
+            "map_light": "voyager", "map_dark": "cartod"}
+# Слои карты по умолчанию (если в config.ini нет раздела [maps]). Формат: id: название | URL | макс. масштаб | авторство | имя ключа из [keys]
+DEFAULT_MAPS = [
+    ["mt", "Basic (MapTiler)", "https://api.maptiler.com/maps/basic-v2/256/{z}/{x}/{y}.png?key={key}", 19, "© MapTiler, © OpenStreetMap contributors", "maptiler"],
+    ["carto", "CARTO светлая", "https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key={key}", 19, "© OpenStreetMap contributors, © CARTO", "carto"],
+    ["voyager", "CARTO цветная", "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key={key}", 19, "© OpenStreetMap contributors, © CARTO", "carto"],
+    ["cartod", "CARTO тёмная", "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key={key}", 19, "© OpenStreetMap contributors, © CARTO", "carto"],
+    ["sat", "Спутник (Esri)", "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", 18, "Esri, Maxar, Earthstar Geographics", ""],
+]
+THEMES = ("ivory", "graphite", "forest", "sepia", "ocean")
+FONTS = ("literata", "inter", "manrope", "ptsans")
+MARK = ".gensite"
+ENC_HELP = "Если вместо русских букв кракозябры, пришлите файл целиком: программа определяет кодировку сама."
+
+
+def load_config(path):
+    cfg = dict(DEFAULTS)
+    if path:
+        cp = configparser.ConfigParser(interpolation=None)
+        cp.read_string(textio.read_text(path).text)
+        if cp.has_section("site"):
+            cfg.update({k: v.strip() for k, v in cp.items("site") if k in DEFAULTS})
+    cfg["keys"], cfg["maps"] = {}, [list(x) for x in DEFAULT_MAPS]
+    if path and cp.has_section("keys"):
+        cfg["keys"] = {k: v.strip() for k, v in cp.items("keys") if v.strip()}
+    if cfg["carto_key"] and "carto" not in cfg["keys"]:   # старый параметр carto_key из раздела [site]
+        cfg["keys"]["carto"] = cfg["carto_key"]
+    if path and cp.has_section("maps"):
+        maps = []
+        for k, v in cp.items("maps"):
+            p = [x.strip() for x in v.split("|")]
+            if len(p) >= 2 and p[1]:
+                mz = int(p[2]) if len(p) > 2 and p[2].isdigit() else 18
+                maps.append([k, p[0], p[1], mz, p[3] if len(p) > 3 else "", p[4] if len(p) > 4 else ""])
+        if maps:
+            cfg["maps"] = maps
+    if cfg["theme"] not in THEMES:
+        cfg["theme"] = "ivory"
+    if cfg["font"] not in FONTS:
+        cfg["font"] = "literata"
+    if not cfg["generations"].isdigit():
+        cfg["generations"] = "4"
+    return cfg
+
+
+_FONTS = {"literata": "Literata", "inter": "Inter", "manrope": "Manrope", "pt-sans": "PT Sans"}
+_RANGE = {"cyrillic": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116",
+          "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"}
+
+
+def fonts_css(folder):
+    """CSS подключения шрифтов по файлам вида literata-cyrillic-400.woff2 (их скачивает get_assets.py)."""
+    out, pat = ["/* создано build.py из файлов в assets/fonts */"], re.compile(r"^([a-z-]+)-(cyrillic|latin)-(\d+)\.woff2$")
+    for fn in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        m = pat.match(fn)
+        if m and m.group(1) in _FONTS:
+            out.append('@font-face{font-family:"%s";font-style:normal;font-weight:%s;font-display:swap;src:url("fonts/%s") format("woff2");unicode-range:%s}'
+                       % (_FONTS[m.group(1)], m.group(3), fn, _RANGE[m.group(2)]))
+    return "\n".join(out) + "\n"
+
+
+def write(root, rel, text):
+    p = os.path.join(root, *rel.split("/"))
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def write_csv(root, rel, header, rows):
+    p = os.path.join(root, *rel.split("/"))
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8-sig", newline="") as f:      # BOM: Excel открывает кириллицу верно
+        w = csv.writer(f, delimiter=";")
+        w.writerow(header)
+        w.writerows(rows)
+
+
+def pick_start(m, cfg):
+    want = cfg["start_person"].strip("@ ")
+    for p in m.persons.values():
+        if want and want in (p.id, (p.xref or "").strip("@")):
+            return p
+    return next(iter(m.persons.values()), None)
+
+
+def ev_text(e):
+    return ("%s" % e.date["disp"]) if e else ""
+
+
+def _ev(e):
+    return {"date": e.date["disp"], "year": e.date["year"], "place": e.place.name if e.place else ""} if e else None
+
+
+def export_data(m, out, items=()):
+    jp = lambda p: p.id if p else ""
+    people = []
+    for p in m.persons.values():
+        people.append({"id": p.id, "name": p.name, "given": p.given, "surname": p.surname, "sex": p.sex,
+                       "birth": _ev(p.birth), "death": _ev(p.death),
+                       "famc": [f.id for f in p.famc], "fams": [f.id for f in p.fams],
+                       "events": [{"tag": e.tag, "label": e.label, "date": e.date["disp"], "year": e.date["year"],
+                                   "place": e.place.name if e.place else "", "note": e.note} for e in p.events],
+                       "notes": p.notes, "media": p.media})
+    fams = [{"id": f.id, "husb": jp(f.husb), "wife": jp(f.wife), "children": [c.id for c in f.children], "marriage": _ev(f.marriage)}
+            for f in m.families.values()]
+    places = [{"id": p.id, "name": p.name, "lat": p.lat, "lon": p.lon, "uses": len(p.uses)} for p in m.places.values()]
+    srcs = [{"id": s.id, "title": s.title, "author": s.author, "cites": len(s.cites)} for s in m.sources.values()]
+    write(out, "data/model.json", json.dumps({"schema": 1, "people": people, "families": fams, "places": places, "sources": srcs}, ensure_ascii=False, indent=1))
+    write_csv(out, "data/people.csv", ["ID", "Фамилия", "Имя", "Пол", "Рождение", "Место рождения", "Смерть", "Место смерти", "Отец", "Мать"],
+              [[p.id, p.surname, p.given, p.sex, ev_text(p.birth), p.birth.place.name if p.birth and p.birth.place else "",
+                ev_text(p.death), p.death.place.name if p.death and p.death.place else "",
+                jp(model.father(p)), jp(model.mother(p))] for p in m.persons.values()])
+    write_csv(out, "data/families.csv", ["ID", "Муж", "Жена", "Дети", "Брак", "Место брака"],
+              [[f.id, jp(f.husb), jp(f.wife), " ".join(c.id for c in f.children), ev_text(f.marriage),
+                f.marriage.place.name if f.marriage and f.marriage.place else ""] for f in m.families.values()])
+    write_csv(out, "data/places.csv", ["ID", "Название", "Широта", "Долгота", "Упоминаний"],
+              [[p.id, p.name, p.lat if p.lat is not None else "", p.lon if p.lon is not None else "", len(p.uses)] for p in m.places.values()])
+    write_csv(out, "data/sources.csv", ["ID", "Название", "Автор", "Упоминаний"], [[s.id, s.title, s.author, len(s.cites)] for s in m.sources.values()])
+    write(out, "data/search.js", search_js(m, items))
+
+
+TEXT_EXT = ("txt", "log", "csv", "tsv", "json", "xml", "md", "markdown", "html", "htm", "ini", "yml", "yaml")
+
+
+def snippets(items, media_dir):
+    """Первые строки текстовых файлов для миниатюр (до 40 строк, до 2600 знаков)."""
+    out = {}
+    for it in items:
+        if it["ext"] not in TEXT_EXT or it["size"] > 4000000:
+            continue
+        try:
+            with open(os.path.join(media_dir, *it["path"].split("/")), "rb") as f:
+                text = textio.decode_bytes(f.read(60000)).text
+        except (OSError, ValueError):
+            continue
+        if it["ext"] in ("html", "htm"):
+            text = re.sub(r"(?is)<(script|style|head)[^>]*>.*?</\1>", " ", text)
+            text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</h\d>|</li>", "\n", text)
+            text = __import__("html").unescape(re.sub(r"<[^>]+>", "", text))
+        lines = [re.sub(r"[ \t]+", " ", x).strip() for x in text.replace("\r", "").split("\n")]
+        s = "\n".join([x for x in lines if x][:40])[:2600]
+        if s:
+            out[it["path"]] = s
+    return out
+
+
+def build_previews(items, media_dir):
+    """Тексты для предпросмотра (txt, md, kml) в одном файле: работает и при открытии сайта без веб-сервера."""
+    import html as _h
+    from gensite import richtext
+    out, total = {}, 0
+    for it in items:
+        ext, full = it["ext"], os.path.join(media_dir, *it["path"].split("/"))
+        if ext in ("kml", "kmz"):
+            pts, _ = geo.parse_kml(full)
+            rows = []
+            for p in pts[:300]:
+                d = re.sub(r"<[^>]+>", "", re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", p.get("desc") or ""))
+                rows.append([p.get("name") or "", round(p["lat"], 6), round(p["lon"], 6), p.get("folder") or "", _h.unescape(d).strip()[:600]])
+            out[it["path"]] = {"k": "kml", "p": rows}
+        elif ext in ("txt", "log", "csv", "tsv", "json", "xml", "md", "markdown") and it["size"] <= 400000 and total < 8000000:
+            try:
+                with open(full, "rb") as f:
+                    text = textio.decode_bytes(f.read()).text
+            except (OSError, ValueError):
+                continue
+            total += len(text)
+            out[it["path"]] = {"k": "md", "h": richtext.render(text)} if ext in ("md", "markdown") else {"k": "txt", "t": text}
+    return out
+
+
+def search_js(m, items):
+    """Данные для окна поиска: люди (с фильтрами), места, источники, файлы."""
+    from urllib.parse import quote
+    mb = render.MEDIA_BASE
+    people = []
+    for p in m.persons.values():
+        b, d = p.birth, p.death
+        people.append([p.id, p.name, p.years(), "people/%s.html" % p.id, p.sex, b.date["year"] if b else None,
+                       d.date["year"] if d else None, b.place.name if b and b.place else "",
+                       mb + quote(p.portrait["path"]) if getattr(p, "portrait", None) else "",
+                       [mb + quote(p.crop[0])] + list(p.crop[1:]) if getattr(p, "crop", None) else ""])
+    data = {"people": people,
+            "places": [[x.id, x.name, "places/%s.html" % x.id, len(x.uses)] for x in m.places.values()],
+            "sources": [[s.id, s.title, "sources/%s.html" % s.id, len(s.cites)] for s in m.sources.values()],
+            "media": [[i["name"], mb + quote(i["path"]), i["type"], i["collection"], " ".join(f["name"] for f in i["faces"])] for i in items]}
+    return "window.SEARCH=%s;\n" % json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def readme(cfg, m):
+    return ("%s\n%s\n\nЭто сайт-архив родословной. Он открывается без интернета и без программ.\n\n"
+            "КАК ОТКРЫТЬ\n  Дважды щёлкните файл index.html. Откроется браузер.\n\n"
+            "ЧТО ГДЕ ЛЕЖИТ\n  index.html, people.html, places.html, sources.html, tree.html: главные страницы\n"
+            "  people/, families/, places/, sources/: страницы людей, семей, мест, источников\n"
+            "  data/: те же данные в виде таблиц (people.csv и другие открываются в Excel) и model.json\n"
+            "  assets/: оформление сайта\n  admin.html: сведения о сборке и замечания к исходным данным\n"
+            "  manifest.sha256: контрольные суммы файлов, чтобы проверить, что ничего не повредилось\n\n"
+            "В АРХИВЕ: %d человек, %d семей, %d мест, %d источников.\n\n"
+            "Если когда-нибудь страницы не откроются, таблицы в папке data можно открыть в любой программе для таблиц,\n"
+            "а model.json в любом текстовом редакторе.\n") % (cfg["title"], "=" * len(cfg["title"]), len(m.persons), len(m.families), len(m.places), len(m.sources))
+
+
+def manifest(out):
+    lines = []
+    for dp, _, fs in os.walk(out):
+        for fn in fs:
+            full = os.path.join(dp, fn)
+            rel = os.path.relpath(full, out).replace(os.sep, "/")
+            if rel in ("manifest.sha256", MARK):
+                continue
+            with open(full, "rb") as f:
+                lines.append("%s *%s" % (hashlib.sha256(f.read()).hexdigest(), rel))
+    write(out, "manifest.sha256", "\n".join(sorted(lines, key=lambda s: s.split("*", 1)[1])) + "\n")
+
+
+def _is_candidate(path):
+    low = path.lower()
+    if low.endswith(".ged"):
+        return True
+    if low.endswith(".zip"):
+        try:
+            import zipfile
+            with zipfile.ZipFile(path) as z:
+                return any(n.lower().endswith(".ged") for n in z.namelist())
+        except Exception:
+            return False
+    return False
+
+
+def _has_files(d):
+    return os.path.isdir(d) and any(fs for _, _, fs in os.walk(d))
+
+
+def pick_input():
+    """Двойной щелчок по build.py: ищет .ged/.zip рядом, иначе открывает окно выбора файла."""
+    found, seen = [], set()
+    for base in (os.path.join(ROOT, "project"), ROOT, os.getcwd()):
+        if os.path.isdir(base):
+            for fn in sorted(os.listdir(base)):
+                full = os.path.abspath(os.path.join(base, fn))
+                if full not in seen and os.path.isfile(full) and _is_candidate(full):
+                    seen.add(full)
+                    found.append(full)
+    if len(found) == 1:
+        return found[0]
+    try:
+        import tkinter
+        from tkinter import filedialog
+        root = tkinter.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        path = filedialog.askopenfilename(title="Выберите экспорт GEDCOM (.ged или .zip)", initialdir=ROOT,
+                                          filetypes=[("GEDCOM или zip", "*.ged *.zip"), ("Все файлы", "*.*")])
+        root.destroy()
+        if path:
+            return path
+    except Exception:
+        pass
+    if found:
+        print("Найдены файлы:")
+        for i, f in enumerate(found, 1):
+            print("  %d. %s" % (i, f))
+        s = input("Номер файла или путь к другому: ").strip().strip('"')
+        return found[int(s) - 1] if s.isdigit() and 0 < int(s) <= len(found) else s
+    return input("Путь к файлу GEDCOM (.ged или .zip): ").strip().strip('"')
+
+
+def import_summary(m, loaded, problems, path):
+    """Сводка импорта для консоли: что прочитано и что вызывает вопросы."""
+    lines = ["", "ИМПОРТ GEDCOM", "  Файл: %s" % path,
+             "  Кодировка: %s%s" % (loaded.encoding, " (%s)" % loaded.note if loaded.note else ""),
+             "  Прочитано: людей %d, семей %d, мест %d, источников %d" % (len(m.persons), len(m.families), len(m.places), len(m.sources))]
+    for p in list(m.persons.values())[:5]:
+        lines.append("    %s  %s  %s" % (p.id, p.name, p.years()))
+    if len(m.persons) > 5:
+        lines.append("    ...")
+    if problems:
+        lines.append("  Замечаний к данным: %d (сборка продолжается)" % len(problems))
+        lines += ["    - %s" % x for x in problems[:10]]
+        if len(problems) > 10:
+            lines.append("    ... остальные в admin.html")
+    else:
+        lines.append("  Замечаний к данным нет")
+    return "\n".join(lines)
+
+
+def install_assets(out):
+    emb = globals().get("EMBEDDED_ASSETS")
+    if emb:                                    # запуск из одного файла: ресурсы лежат внутри
+        for rel, data in emb.items():
+            dest = os.path.join(out, "assets", *rel.split("/"))
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "wb") as f:
+                f.write(data)
+        extra = os.path.join(ROOT, "assets")   # можно положить рядом папку assets/fonts и assets/icons (tools/get_assets.py)
+        if os.path.isdir(extra):
+            shutil.copytree(extra, os.path.join(out, "assets"), dirs_exist_ok=True)
+    else:
+        shutil.copytree(os.path.join(TOOLS, "gensite", "assets"), os.path.join(out, "assets"), dirs_exist_ok=True)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Генератор статического сайта родословной")
+    ap.add_argument("--gedcom", help="файл GEDCOM (.ged) или .zip из Webtrees; без параметра программа спросит сама")
+    ap.add_argument("--out", default=os.path.join(ROOT, "site"), help="папка результата (по умолчанию site рядом со скриптом)")
+    ap.add_argument("--config", help="config.ini")
+    ap.add_argument("--project", help="папка проекта (CSV и config.ini); по умолчанию папка config.ini или ./project")
+    ap.add_argument("--media", help="папка media (нужна модулям медиа)")
+    ap.add_argument("--kml", action="append", default=[], help="файл KML/KMZ с метками мест (можно несколько раз)")
+    ap.add_argument("--clean", action="store_true", help="очистить папку результата (только если её создала эта программа)")
+    ap.add_argument("--check", action="store_true", help="только прочитать файл и показать сводку, сайт не создавать")
+    ap.add_argument("--open", action="store_true", help="открыть сайт в браузере после сборки")
+    a = ap.parse_args(argv)
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+    interactive = argv is None and len(sys.argv) == 1
+    if not a.gedcom:
+        if interactive or sys.stdin.isatty():
+            a.gedcom = pick_input()
+        if not a.gedcom:
+            print("Не указан файл GEDCOM. Пример: python tools/build.py --gedcom project/family.ged")
+            return 2
+    if interactive:
+        a.open, a.clean = True, True
+        if not a.config and os.path.isfile(os.path.join(ROOT, "project", "config.ini")):
+            a.config = os.path.join(ROOT, "project", "config.ini")
+    a.gedcom = a.gedcom.strip().strip('"')
+    try:
+        cfg = load_config(a.config)
+        loaded = textio.read_text(a.gedcom)
+    except (OSError, configparser.Error, ValueError) as e:
+        print("Ошибка: %s" % e)
+        return 2
+    records, perr = gedcom.parse(loaded.text)
+    m = model.build(records)
+    problems = perr + m.problems
+    if loaded.note:
+        problems.insert(0, loaded.note)
+    print(import_summary(m, loaded, problems, a.gedcom))
+    if not m.persons:
+        print("\nОшибка: в файле нет людей (записей INDI). Проверьте, что это экспорт GEDCOM, а не другой файл.")
+        return 2
+    if a.check:
+        return 1 if problems else 0
+    out = a.out
+    if os.path.exists(out) and os.listdir(out):
+        if not os.path.exists(os.path.join(out, MARK)):
+            print("Ошибка: папка %r не пуста и не создана этой программой. Укажите другую папку." % out)
+            return 2
+        if a.clean:
+            for n in os.listdir(out):
+                if n in ("media", "local"):    # ваши файлы никогда не удаляются
+                    continue
+                p = os.path.join(out, n)
+                shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    os.makedirs(out, exist_ok=True)
+    write(out, MARK, "gensite %s\n" % __version__)
+    install_assets(out)
+    render.reset_nav()
+    project_dir = a.project or (os.path.dirname(os.path.abspath(a.config)) if a.config else (os.path.join(ROOT, "project") if os.path.isdir(os.path.join(ROOT, "project")) else None))
+    media_dirs = [os.path.join(ROOT, "media"), os.path.join(out, "media")]
+    if project_dir:
+        media_dirs.append(os.path.join(project_dir, "media"))
+    media_dir = a.media or next((d for d in media_dirs if _has_files(d)), None)
+    items, rev, names = [], {}, []
+    if media_dir:
+        items = media.scan(media_dir, problems)
+        same = os.path.abspath(media_dir) == os.path.abspath(os.path.join(out, "media"))
+        link_mode = cfg["media_mode"] == "link" and not same
+        if link_mode:
+            try:
+                render.MEDIA_BASE = os.path.relpath(media_dir, out).replace(os.sep, "/") + "/"
+            except ValueError:                 # другой диск: относительный путь невозможен
+                link_mode = False
+        if not link_mode:
+            render.MEDIA_BASE = "media/"
+            copied = 0 if same else media.sync(items, media_dir, os.path.join(out, "media"))
+            print("Медиа: %d файлов из %s%s" % (len(items), media_dir, "" if same else " (скопировано новых: %d)" % copied))
+        else:
+            print("Медиа: %d файлов из %s (без копирования, сайт ссылается на эту папку)" % (len(items), media_dir))
+        render.SNIPS = snippets(items, media_dir) if media_dir else {}
+        rev, mproblems = media.link(m, items)
+        problems += mproblems
+        render.SHOW_UNCONFIRMED = cfg["faces_unconfirmed"] != "hide"
+        names = faces.apply(m, items, rev, faces.read_aliases(os.path.join(project_dir, "name_aliases.csv") if project_dir else ""), render.SHOW_UNCONFIRMED)
+        if names:
+            print("Лица (XMP): имён %d, сопоставлено с родословной %d, ждут подтверждения %d" % (
+                len(names), sum(1 for n in names if n["status"] == "подтверждено" or n["pid"]), len(faces.queue_rows(m, names))))
+        if any(i["type"] in render.VISUAL for i in items):
+            render.enable_media_nav()
+    project = a.project or (os.path.dirname(os.path.abspath(a.config)) if a.config else (os.path.join(ROOT, "project") if os.path.isdir(os.path.join(ROOT, "project")) else None))
+    # карта: координаты из GEDCOM, затем KML/KMZ (в project и рядом с программой) и places_map.csv
+    kml_files = list(a.kml)
+    for d in dict.fromkeys(x for x in (project, ROOT) if x):
+        if os.path.isdir(d):
+            kml_files += [os.path.join(d, fn) for fn in sorted(os.listdir(d)) if fn.lower().endswith((".kml", ".kmz"))]
+    points = []
+    for kf in dict.fromkeys(os.path.abspath(x) for x in kml_files):
+        pts, kerr = geo.parse_kml(kf)
+        points += pts
+        problems += kerr
+    overrides = geo.read_overrides(os.path.join(project, "places_map.csv") if project else "")
+    matched, ambiguous, left = geo.assign(m, points, overrides)
+    problems += ["место «%s»: в KML несколько меток с таким названием (%d), задайте соответствие в places_map.csv" % x for x in ambiguous]
+    has_map = any(pl.lat is not None and pl.lon is not None for pl in m.places.values())
+    has_map = has_map or any(i["ext"] in ("kml", "kmz") for i in (items or []))   # KML/KMZ из источников открываются на карте
+    render.KML_MAP = has_map
+    if points or has_map:
+        print("Карта: мест с координатами %d из %d (из KML сопоставлено %d, точек в KML %d)" % (
+            sum(1 for pl in m.places.values() if pl.lat is not None), len(m.places), matched, len(points)))
+    offline = geo.load_offline([project, ROOT])
+    ctx = plugins.Context(cfg, m, out, project, media_dir)
+    mods, merr = plugins.discover(os.path.join(TOOLS, "gensite", "modules"))
+    for e in merr:
+        ctx.problem(e)
+    plugins.run(mods, "setup", ctx)
+    render.init_icons(os.path.join(out, "assets", "icons"))
+    write(out, "assets/fonts.css", fonts_css(os.path.join(out, "assets", "fonts")))
+    write(out, "data/config.js", "window.SITECFG=%s;\n" % json.dumps({"keys": cfg["keys"]}))
+    start = pick_start(m, cfg)
+
+    def page(rel, fn, *args):
+        """Одна страница с ошибкой не должна ломать всю сборку."""
+        try:
+            write(out, rel, fn(m, cfg, *args))
+        except Exception as e:  # noqa: BLE001
+            problems.append("страница %s не создана: %s: %s" % (rel, type(e).__name__, e))
+
+    page("index.html", render.page_index, start)
+    page("people.html", render.page_people)
+    page("places.html", render.page_places, has_map)
+    page("sources.html", render.page_sources, items, rev)
+    write(out, "data/tree.js", "window.GS_TREE=%s;\n" % json.dumps(render.tree_data(m, start, int(cfg["generations"])), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+    page("tree.html", render.page_tree, start)
+    if any(i["type"] in render.VISUAL for i in items):
+        page("media.html", render.page_media, items, rev, len(names))
+    if names:
+        page("faces.html", render.page_faces, names, rev)
+    for p in m.persons.values():
+        page("people/%s.html" % p.id, render.page_person, p)
+    for f in m.families.values():
+        page("families/%s.html" % f.id, render.page_family, f)
+    for p in m.places.values():
+        page("places/%s.html" % p.id, render.page_place, p)
+    for s in m.sources.values():
+        page("sources/%s.html" % s.id, render.page_source, s)
+    export_data(m, out, items)
+    if has_map:
+        write(out, "data/map.js", "window.GS_MAP=%s;\nwindow.GS_OFFLINE=%s;\n" % (
+            json.dumps(geo.map_data(m, cfg, offline), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"),
+            json.dumps({"rings": offline["rings"], "placeholder": offline["placeholder"]}, separators=(",", ":"))))
+    if m.places:
+        write_csv(out, "data/places_unmatched.csv", ["Что", "Название", "Широта", "Долгота", "Упоминаний или папка"], geo.unmatched_rows(m, left))
+    if items and media_dir:
+        write(out, "data/previews.js", "window.GS_PREVIEW=%s;\n" % json.dumps(build_previews(items, media_dir), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+    if items:
+        write(out, "data/media_index.json", json.dumps({"schema": 1, "items": [{k: i[k] for k in ("path", "collection", "type", "size", "mtime")} for i in items]}, ensure_ascii=False))
+    plugins.run(mods, "build", ctx)
+    problems += ctx.problems
+    if names:
+        write_csv(out, "data/name_queue.csv", ["Имя в метке", "Фото", "Статус", "ID кандидатов", "Кандидаты", "Коллекции", "Пример файла"], faces.queue_rows(m, names))
+        write_csv(out, "data/media_faces.csv", ["Путь", "X", "Y", "Ширина", "Высота", "Имя", "ID", "Статус", "Источник метки"],
+                  [[it["path"], f["x"], f["y"], f["w"], f["h"], f["name"], f.get("pid") or "", f.get("status", ""), f["src"]] for it in items for f in it["faces"]])
+    finfo = {"photos": sum(1 for i in items if i["faces"]), "names": len(names), "matched": sum(1 for n in names if n["pid"]),
+             "queue": len(faces.queue_rows(m, names))} if names else None
+    write(out, "admin.html", render.page_admin(m, cfg, {"file": os.path.basename(a.gedcom), "encoding": loaded.encoding, "note": loaded.note, "problems": problems, "faces": finfo}))
+    write(out, "README.txt", readme(cfg, m))
+    manifest(out)
+    index = os.path.abspath(os.path.join(out, "index.html"))
+    print("\nГОТОВО. Сайт: %s" % index)
+    if a.open:
+        try:
+            import webbrowser
+            webbrowser.open("file:///" + index.replace(os.sep, "/"))
+        except Exception:
+            pass
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except KeyboardInterrupt:
+        code = 2
+    except Exception:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print("\nСборка прервана ошибкой выше. Пришлите этот текст целиком, и я исправлю.")
+        code = 2
+    if len(sys.argv) == 1:                     # двойной щелчок: не закрывать окно сразу
+        try:
+            input("\nНажмите Enter, чтобы закрыть окно...")
+        except EOFError:
+            pass
+    sys.exit(code)

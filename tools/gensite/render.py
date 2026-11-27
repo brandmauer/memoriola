@@ -1,0 +1,464 @@
+"""Генерация HTML-страниц. Каждая страница читается без JavaScript."""
+import html
+import json
+import os
+import re
+import urllib.parse
+from .model import father, mother
+from .richtext import render as rich
+
+E = html.escape
+
+NAV = [("main", "index.html", "house", "Главная"), ("tree", "tree.html", "tree", "Древо"),
+       ("people", "people.html", "users", "Люди"), ("places", "places.html", "pin", "Места"),
+       ("sources", "sources.html", "books", "Источники")]
+
+NAV_DEFAULT = list(NAV)
+
+
+def reset_nav():
+    NAV[:] = NAV_DEFAULT
+
+
+SHOW_UNCONFIRMED = True        # показывать ли ссылки по неподтверждённым совпадениям имён из XMP
+SNIPS = {}                     # путь файла -> первые строки текстового документа (заполняет build.py)
+KML_MAP = False                # есть ли страница с картой: тогда у KML/KMZ появляется ссылка «Открыть на карте»
+MEDIA_BASE = "media/"          # откуда страницы берут файлы (build.py может заменить на относительный путь к исходной папке)
+
+
+def enable_media_nav():
+    if not any(i[0] == "media" for i in NAV):
+        NAV.insert(3, ("media", "media.html", "images", "Медиа"))
+
+
+_ICONS = {
+    "house": '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
+    "tree": '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4M12 11H6v5M12 11h6v5"/>',
+    "users": '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',
+    "pin": '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    "books": '<rect x="4" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="M15 6l4-1 2 14-4 1z"/>',
+    "birth": '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    "heart": '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/>',
+    "cross": '<path d="M12 3v18M6 9h12"/>',
+    "church": '<path d="M12 2v4M10 4h4M7 21V11l5-4 5 4v10M4 21h16M10 21v-5h4v5"/>',
+    "doc": '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    "images": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+    "search": '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    "eye": '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "eyeoff": '<path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.5 6.9C3.8 8.7 2 12 2 12s4 7 10 7a9.5 9.5 0 004.5-1.2"/>',
+    "sliders": '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+    "shield": '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+}
+# Имена значков Phosphor (MIT). Если файлы скачаны (get_assets.py), используются они, иначе встроенные
+PHOSPHOR = {"house": "house", "tree": "tree-structure", "users": "users-three", "pin": "map-pin", "books": "books",
+            "birth": "baby", "heart": "heart", "cross": "cross", "church": "church", "doc": "file-text",
+            "search": "magnifying-glass", "images": "images", "eye": "eye", "eyeoff": "eye-slash", "sliders": "sliders-horizontal", "shield": "shield-check"}
+SPRITE = ""
+
+
+def init_icons(folder=None):
+    """Собирает встроенный SVG-спрайт. Возвращает число значков Phosphor, найденных в папке."""
+    global SPRITE
+    syms, found = [], 0
+    for name, body in _ICONS.items():
+        sym = None
+        path = os.path.join(folder, PHOSPHOR[name] + ".svg") if folder else ""
+        if path and os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                m = re.search(r'<svg[^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>', f.read(), re.S)
+            if m:
+                inner = re.sub(r'<rect[^>]*fill="none"[^>]*/>', "", m.group(2))
+                sym = '<symbol id="i-%s" viewBox="%s"><g fill="currentColor">%s</g></symbol>' % (name, m.group(1), inner)
+                found += 1
+        if sym is None:
+            sym = ('<symbol id="i-%s" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" '
+                   'stroke-linecap="round" stroke-linejoin="round">%s</g></symbol>') % (name, body)
+        syms.append(sym)
+    SPRITE = '<svg width="0" height="0" style="position:absolute" aria-hidden="true">%s</svg>' % "".join(syms)
+    return found
+
+
+init_icons()
+EVENT_ICON = {"BIRT": "birth", "CHR": "church", "BAPM": "church", "MARR": "heart", "DEAT": "cross",
+              "BURI": "cross", "RESI": "house", "CENS": "doc"}
+
+
+def ic(n):
+    return '<svg class="ic" viewBox="0 0 24 24"><use href="#i-%s"/></svg>' % n
+
+
+def murl(r, path):
+    return E(r + MEDIA_BASE + urllib.parse.quote(path))
+
+
+def _size(n):
+    return "%.1f МБ" % (n / 1048576) if n >= 1048576 else "%d КБ" % max(1, n // 1024)
+
+
+def _mattrs(r, it, rev, group):
+    ppl = [[p.name, "people/%s.html" % p.id] for p in (rev or {}).get(it["path"], [])]
+    faces = [[f["name"], round(f["x"], 4), round(f["y"], 4), round(f["w"], 4), round(f["h"], 4),
+              "people/%s.html" % f["pid"] if f.get("pid") and (f.get("status") == "подтверждено" or SHOW_UNCONFIRMED) else "", f.get("status", "")]
+             for f in it.get("faces", []) if f.get("x") is not None]
+    return ' data-m="1" data-g="%s" data-n="%s" data-t="%s" data-s="%s" data-people="%s" data-faces="%s" data-gps="%s" data-ext="%s" data-p="%s"%s' % (
+        E(group), E(it["name"]), it["type"], _size(it["size"]), E(json.dumps(ppl, ensure_ascii=False)), E(json.dumps(faces, ensure_ascii=False)),
+        E(",".join(str(x) for x in it["gps"]) if it.get("gps") else ""), E(it["ext"]), E(it["path"]),
+        ' data-map=\"1\"' if KML_MAP and it["ext"] in ("kml", "kmz") else "")
+
+
+def _file_row(r, it, rev=None, group=""):
+    u = murl(r, it["path"])
+    if it["type"] == "audio":
+        return '<div class="fr"><div class="gr"><div>%s</div><audio controls preload="none" src="%s" style="width:100%%"></audio></div></div>' % (E(it["name"]), u)
+    if it["type"] == "video":
+        return '<div class="fr"><div class="gr"><div>%s</div><video class="vd" controls preload="metadata" src="%s"></video></div></div>' % (E(it["name"]), u)
+    note = " · формат не показывается браузером" if it["type"] == "photo" and not it["viewable"] else ""
+    return '<div class="fr">%s<a class="gr" href="%s"%s>%s</a><span class="mu sm">%s%s</span></div>' % (ic("doc"), u, _mattrs(r, it, rev, group), E(it["name"]), _size(it["size"]), note)
+
+
+def _av_card(r, it, rev=None, group=""):
+    u = murl(r, it["path"])
+    ppl = (", ".join(plink(r, p) for p in rev.get(it["path"], []))) if rev and rev.get(it["path"]) else ""
+    if it["type"] == "video":
+        body = '<video class="vd" controls preload="metadata" src="%s"></video>' % u
+    else:
+        body = '<div class="ab"><div class="nm">%s</div><audio controls preload="none" src="%s"></audio></div>' % (E(it["name"].rsplit(".", 1)[0]), u)
+    return '<div class="vc">%s<div class="cap">%s<span class="mu sm"><br>%s</span>%s</div></div>' % (
+        body, E(it["name"]), _size(it["size"]), ("<br>" + ppl) if ppl else "")
+
+
+def _doc_card(r, it, rev=None, group=""):
+    ppl = (", ".join(plink(r, p) for p in rev.get(it["path"], []))) if rev and rev.get(it["path"]) else ""
+    note = "<br>формат не показывается браузером" if it["type"] == "photo" else ""
+    sn = SNIPS.get(it["path"])
+    thumb = ('<span class="sn">%s</span><span class="tb">%s</span>' % (E(sn), E(it["ext"][:5].upper())) if sn
+             else '<span class="de">%s</span>' % E(it["ext"][:5].upper() or "ФАЙЛ"))
+    return '<div class="dc"><a class="th dk%s" href="%s" title="%s"%s>%s</a><div class="cap">%s<span class="mu sm"><br>%s%s</span>%s</div></div>' % (
+        " tx" if sn else "", murl(r, it["path"]), E(it["name"]), _mattrs(r, it, rev, group), thumb, E(it["name"]), _size(it["size"]), note,
+        ("<br>" + ppl) if ppl else "")
+
+
+def _media_block(r, items, rev=None, group="g"):
+    photos = [i for i in items if i["type"] == "photo" and i["viewable"]]
+    rest = [i for i in items if i not in photos]
+    out = ""
+    if photos:
+        out += '<div class="mg">%s</div>' % "".join(
+            '<div><a class="th" href="%s" title="%s"%s><img loading="lazy" alt="" src="%s"></a><div class="cap">%s%s</div></div>' % (
+                murl(r, i["path"]), E(i["name"]), _mattrs(r, i, rev, group), murl(r, i["path"]), E(i["name"].rsplit(".", 1)[0]),
+                ("<br>" + ", ".join(plink(r, p) for p in rev.get(i["path"], []))) if rev and rev.get(i["path"]) else "") for i in photos)
+    av = [i for i in rest if i["type"] in ("audio", "video")]
+    docs = [i for i in rest if i not in av]
+    if av:
+        out += '<div class="avg">%s</div>' % "".join(_av_card(r, i, rev, group) for i in av)
+    if docs:
+        out += '<div class="mg">%s</div>' % "".join(_doc_card(r, i, rev, group) for i in docs)
+    return out
+
+
+def avatar(r, p, cls="s40"):
+    """Фото персоны, если оно есть в media, иначе силуэт."""
+    it = getattr(p, "portrait", None)
+    if it:
+        return '<img class="sil pf %s" loading="lazy" src="%s" alt="">' % (cls, murl(r, it["path"]))
+    c = getattr(p, "crop", None)          # лицо с фото, размеченного в XMP
+    if c:
+        return '<div class="sil pf fc %s" style="background-image:url(%s);background-size:%s%% auto;background-position:%s%% %s%%"></div>' % (cls, murl(r, c[0]), c[1], c[2], c[3])
+    return sil(r, p.sex, cls)
+
+
+def sil(r, sex, cls="s40"):
+    return '<img class="sil %s" src="%sassets/silhouette_%s.svg" alt="">' % (cls, r, {"m": "male", "f": "female"}.get(sex, "man"))
+
+
+def page(cfg, title, body, depth=0, active="", extra=""):
+    r = "../" * depth
+    nav = "".join('<a href="%s%s" class="%s">%s<span>%s</span></a>' % (r, h, "on" if k == active else "", ic(i), t) for k, h, i, t in NAV)
+    # «Поиск» это пункт меню. Без JavaScript он ведёт на список людей, с JavaScript открывает окно поиска
+    nav += '<a href="%speople.html" class="sr" id="qb">%s<span>Поиск</span></a>' % (r, ic("search"))
+    return ('<!doctype html>\n<html lang="ru"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<title>%s · %s</title><link rel="stylesheet" href="%sassets/fonts.css"><link rel="stylesheet" href="%sassets/site.css"></head>'
+            '<body data-theme="%s" data-font="%s">%s<header class="hd"><a class="lg" href="%sindex.html">%s</a>%s</header>'
+            '<main class="wrap">%s</main>'
+            '<script src="%sdata/search.js"></script><script src="%sassets/site.js"></script>%s</body></html>\n') % (
+        E(title), E(cfg["title"]), r, r, cfg["theme"], cfg["font"], SPRITE, r, E(cfg["title"]), nav, body, r, r, extra)
+
+
+def plink(r, p, with_years=False):
+    s = '<a href="%speople/%s.html">%s</a>' % (r, p.id, E(p.name))
+    return s + (' <span class="mu">%s</span>' % p.years() if with_years else "")
+
+
+def place_link(r, pl):
+    return '<a href="%splaces/%s.html">%s</a>' % (r, pl.id, E(pl.name)) if pl else ""
+
+
+def _text(s):
+    return E(s).replace("\n", "<br>")
+
+
+def row_person(r, p):
+    b = p.birth
+    return ('<a class="ls" href="%speople/%s.html">%s<div class="gr"><div class="nm">%s</div><div class="mu sm">%s</div></div>'
+            '<div class="mu sm pl">%s</div></a>') % (r, p.id, avatar(r, p), E(p.name), p.years(), E(b.place.name) if b and b.place else "")
+
+
+def card_person(r, p):
+    b = p.birth
+    return ('<a class="pc" href="%speople/%s.html"><div class="th">%s</div><div class="cap"><div class="nm">%s</div>'
+            '<div class="mu">%s</div><div class="mu">%s</div></div></a>') % (
+        r, p.id, avatar(r, p, "sf"), E(p.name), p.years(), E(b.place.name) if b and b.place else "")
+
+
+def page_index(m, cfg, start):
+    stats = [(len(m.persons), "человек"), (len(m.families), "семей"), (len(m.places), "мест"), (len(m.sources), "источников")]
+    cards = "".join('<div class="pn"><h2 class="big">%d</h2><div class="mu sm">%s</div></div>' % s for s in stats)
+    surn = {}
+    for p in m.persons.values():
+        k = p.surname or "Без фамилии"
+        surn[k] = surn.get(k, 0) + 1
+    top = "".join('<div class="sp"><span>%s</span><span class="mu">%d</span></div>' % (E(k), v)
+                  for k, v in sorted(surn.items(), key=lambda kv: (-kv[1], kv[0]))[:10])
+    st = ""
+    if start:
+        st = ('<a class="bx row" href="people/%s.html">%s<div><div class="k">Начать с</div><div class="nm2">%s</div>'
+              '<div class="mu sm">%s</div></div></a>') % (start.id, avatar("", start, "s84"), E(start.name), start.years())
+    body = ('<div class="pn hero"><div style="flex:1"><div class="k">Родословная</div><h1 class="h1">%s</h1><p class="mu lead">%s</p>'
+            '<a class="bt" href="tree.html">%s Открыть древо</a> <a class="bt o" href="people.html">Все люди</a></div>%s</div>'
+            '<div class="g4">%s</div><div class="pn"><div class="k" style="margin-bottom:8px">Фамилии</div>%s</div>') % (
+        E(cfg["title"]), E(cfg["subtitle"]), ic("tree"), st, cards, top)
+    return page(cfg, "Главная", body, 0, "main")
+
+
+def page_people(m, cfg):
+    ppl = sorted(m.persons.values(), key=lambda p: p.sort_key())
+    groups = {}
+    for p in ppl:
+        s = (p.surname or "").strip()
+        k = s[:1].upper() if s else "…"
+        groups.setdefault(k, []).append(p)
+    jump = "".join('<a class="ch" href="#g-%d">%s</a>' % (i, E(k)) for i, k in enumerate(groups))
+    blocks = "".join('<h2 class="gh" id="g-%d">%s</h2>%s' % (i, E(k), '<div class="mg">%s</div>' % "".join(card_person("", p) for p in lst))
+                     for i, (k, lst) in enumerate(groups.items()))
+    return page(cfg, "Люди", '<div class="pn"><h1 class="h2">Люди <span class="mu sm">%d</span></h1><div class="jp">%s</div>%s</div>' % (len(ppl), jump, blocks), 0, "people")
+
+
+def _events_table(r, evs):
+    if not evs:
+        return ""
+    rows = ""
+    for e in evs:
+        det = "<br>".join(x for x in (E(e.etype), E(e.value), '<div class="rt">%s</div>' % rich(e.note) if e.note else "") if x)
+        rows += '<tr><td class="lb">%s %s</td><td>%s</td><td>%s</td><td class="mu">%s</td></tr>' % (
+            ic(EVENT_ICON[e.tag]) if e.tag in EVENT_ICON else "", E(e.label), E(e.date["disp"]), place_link(r, e.place), det)
+    return '<table class="ev">%s</table>' % rows
+
+
+def _ped(r, p, n):
+    box = '<a class="pb %s" href="%speople/%s.html"><span>%s</span><span class="mu">%s</span></a>' % (p.sex, r, p.id, E(p.name), p.years())
+    par = [x for x in (father(p), mother(p)) if x] if n > 0 else []
+    if not par:
+        return '<div class="pd">%s</div>' % box
+    return '<div class="pd">%s<div class="ps has">%s</div></div>' % (box, "".join(_ped(r, x, n - 1) for x in par))
+
+
+def page_person(m, cfg, p):
+    r = "../"
+    b = p.birth
+    sub = " · ".join(x for x in (p.years(), b.place.name if b and b.place else "") if x)
+    head = '<div class="row" style="gap:20px">%s<div style="flex:1"><div class="k">Карточка человека · %s</div><h1 class="h1 s">%s</h1><div class="mu">%s</div></div><a class="bt o" href="%stree.html#%s">%s Показать в древе</a></div>' % (
+        avatar(r, p, "s96"), E(p.id), E(p.name), E(sub), r, E(p.id), ic("tree"))
+    other = "".join('<div class="mu sm">%s%s</div>' % (E(n["disp"]), " (%s)" % E(n["type"]) if n["type"] else "") for n in p.names[1:])
+    left = '<div class="bx"><div class="k">События</div>%s%s</div>' % (_events_table(r, p.events) or '<div class="mu sm">Нет данных</div>', "")
+    if p.notes:
+        left += '<div class="bx"><div class="k">Заметки</div>%s</div>' % "".join('<div class="rt">%s</div>' % rich(n) for n in p.notes)
+    fam = ""
+    for f in p.famc:
+        fam += '<div class="k">Родители</div>' + "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, x), x.years()) for x in (f.husb, f.wife) if x)
+    for f in p.fams:
+        sp = f.wife if f.husb is p else f.husb
+        mar = f.marriage
+        head2 = '<div class="k" style="margin-top:14px">Семья <a href="%sfamilies/%s.html">%s</a></div>' % (r, f.id, E(f.id))
+        line = ('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, sp), sp.years())) if sp else '<div class="mu sm">Супруг(а) не указан(а)</div>'
+        if mar and (mar.date["disp"] or mar.place):
+            line += '<div class="mu sm">Брак: %s %s</div>' % (E(mar.date["disp"]), place_link(r, mar.place))
+        kids = "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, c), c.years()) for c in f.children)
+        fam += head2 + line + (('<div class="k sm2">Дети</div>' + kids) if kids else "")
+    right = '<div class="bx">%s</div>' % (fam or '<div class="mu sm">Семейные связи не указаны</div>')
+    cites = [(c, p) for c in p.cites] + [(c, p) for e in p.events for c in e.cites]
+    srcs = ""
+    seen = set()
+    for c, _ in cites:
+        s = m.sources.get(c["src"]) if c["src"] else None
+        if s and (s.id, c["page"]) not in seen:
+            seen.add((s.id, c["page"]))
+            srcs += '<div class="sp"><span><a href="%ssources/%s.html">%s</a></span><span class="mu">%s</span></div>' % (r, s.id, E(s.title), E(c["page"]))
+    if srcs:
+        right += '<div class="bx"><div class="k">Источники</div>%s</div>' % srcs
+    mi = getattr(p, "media_items", [])
+    if mi:
+        right += '<div class="bx"><div class="k" style="margin-bottom:10px">Фото и документы (%d)</div>%s</div>' % (len(mi), _media_block(r, mi))
+    ped = '<div class="bx"><div class="k" style="margin-bottom:10px">Предки (3 поколения)</div><div class="pw">%s</div></div>' % _ped(r, p, 3)
+    body = '<div class="pn">%s%s<div class="cols"><div>%s</div><div>%s</div></div>%s</div>' % (head, other, left, right, ped)
+    return page(cfg, p.name, body, 1, "people")
+
+
+def page_family(m, cfg, f):
+    r = "../"
+    parts = [x for x in (f.husb, f.wife) if x]
+    title = " и ".join(x.name for x in parts) or f.id
+    pl = "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, x), x.years()) for x in parts)
+    kids = "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, c), c.years()) for c in f.children)
+    body = '<div class="pn"><div class="k">Семья · %s</div><h1 class="h1 s">%s</h1><div class="cols"><div><div class="bx"><div class="k">Супруги</div>%s</div><div class="bx"><div class="k">События</div>%s</div>%s</div><div class="bx"><div class="k">Дети</div>%s</div></div></div>' % (
+        E(f.id), E(title), pl, _events_table(r, f.events) or '<div class="mu sm">Нет данных</div>',
+        ('<div class="bx"><div class="k">Заметки</div>%s</div>' % "".join('<div class="rt">%s</div>' % rich(n) for n in f.notes)) if f.notes else "",
+        kids or '<div class="mu sm">Нет данных</div>')
+    return page(cfg, title, body, 1, "people")
+
+
+def page_media(m, cfg, items, rev, nfaces=0):
+    items = [i for i in items if i["type"] in VISUAL]
+    groups = [(k, [i for i in items if i["type"] == k]) for k in ("photo", "video", "audio")]
+    groups = [(k, g) for k, g in groups if g]
+    chips = "".join('<a class="ch" href="#t-%s">%s %d</a>' % (k, TYPE_NAMES[k], len(g)) for k, g in groups)
+    if nfaces:
+        chips += '<a class="ch" href="faces.html">Люди на фото %s %d</a>' % (ic("users"), nfaces)
+    blocks = ""
+    for k, g in groups:
+        by = {}
+        for i in g:
+            by.setdefault(i["collection"] or "Корень папки media", []).append(i)
+        blocks += '<h2 class="gh" id="t-%s">%s <span class="mu sm">%d</span></h2>' % (k, TYPE_NAMES[k], len(g))
+        for col, lst in sorted(by.items(), key=lambda kv: kv[0].lower()):
+            blocks += '<div class="k" style="margin:14px 0 8px">%s · %d</div>%s' % (E(col), len(lst), _media_block("", lst, rev))
+    return page(cfg, "Медиа", '<div class="pn"><h1 class="h2">Медиа <span class="mu sm">%d</span></h1><div class="jp">%s</div>%s</div>' % (len(items), chips, blocks), 0, "media")
+
+
+VISUAL = ("photo", "video", "audio")
+TYPE_NAMES = {"photo": "Фото", "video": "Видео", "audio": "Аудио", "doc": "Документы", "other": "Прочее"}
+
+
+def _thumb_style(r, it, f):
+    if f.get("x") is not None and it.get("w") and it.get("h"):
+        from .faces import crop
+        c = crop(f, it["w"], it["h"])
+        if c:
+            return "background-image:url(%s);background-size:%s%% auto;background-position:%s%% %s%%" % (murl(r, it["path"]), c[0], c[1], c[2])
+    return "background-image:url(%s);background-size:cover;background-position:center" % murl(r, it["path"])
+
+
+def page_faces(m, cfg, names, rev):
+    """Люди на фото по меткам XMP: кто есть в родословной, кто нет."""
+    pm = {p.id: p for p in m.persons.values()}
+    secs = [("Есть в родословной", [n for n in names if n["pid"]]),
+            ("Неоднозначные совпадения", [n for n in names if not n["pid"] and n["status"] == "неоднозначно"]),
+            ("Нет в родословной", [n for n in names if not n["pid"] and n["status"] != "неоднозначно"])]
+    body, idx = "", 0
+    for title, lst in secs:
+        if not lst:
+            continue
+        body += '<h2 class="gh">%s <span class="mu sm">%d</span></h2>' % (title, len(lst))
+        for n in lst:
+            idx += 1
+            who = plink("", pm[n["pid"]]) if n["pid"] in pm else ""
+            if not who and n["cand"]:
+                who = "кандидаты: " + ", ".join(plink("", pm[c]) for c in n["cand"] if c in pm)
+            th = ""
+            for k, (it, f) in enumerate(n["items"]):
+                th += '<a class="fth fc" href="%s" title="%s" style="%s"%s%s></a>' % (
+                    murl("", it["path"]), E(it["name"]), _thumb_style("", it, f), _mattrs("", it, rev, "fn%d" % idx), " hidden" if k >= 10 else "")
+            body += ('<div class="bx"><div class="row" style="gap:10px;flex-wrap:wrap"><b>%s</b><span class="mu sm">%d фото</span>'
+                     '<span class="ch" style="margin:0;cursor:default">%s</span><span class="sm">%s</span></div><div class="fths">%s</div></div>') % (
+                E(n["name"]), len(n["items"]), E(n["status"]), who, th)
+    return page(cfg, "Люди на фото", '<div class="pn"><h1 class="h2">Люди на фото <span class="mu sm">%d</span></h1>'
+                '<p class="mu sm">Имена из меток XMP (Picasa, Windows и др.). «Предположение»: имя совпало с человеком из родословной, но не подтверждено. '
+                'Подтвердить или отклонить можно в project/name_aliases.csv (образец в data/name_queue.csv).</p>%s</div>' % (len(names), body or '<div class="mu">Меток лиц не найдено.</div>'), 0, "media")
+
+
+def page_places(m, cfg, has_map=False):
+    pls = sorted(m.places.values(), key=lambda p: p.name.casefold())
+    rows = "".join('<a class="ls" href="places/%s.html"><div class="gr"><div class="nm">%s</div></div><div class="mu sm">%d</div></a>' % (p.id, E(p.name), len(p.uses)) for p in pls)
+    if not has_map:
+        return page(cfg, "Места", '<div class="pn"><h1 class="h2">Места <span class="mu sm">%d</span></h1>%s</div>' % (len(pls), rows or '<div class="mu">Нет данных</div>'), 0, "places")
+    body = ('<div class="pn mpg" style="padding:12px"><div class="row" style="padding:8px 8px 4px"><h1 class="h2" style="margin:0;flex:1">Места <span class="mu sm">%d</span></h1></div>'
+            '<div id="lyr" style="padding:6px 8px 4px"></div>'
+            '<div id="mapbox"><div id="mp"></div><div class="mapb"><button class="ib" data-z="1" aria-label="Приблизить">+</button><button class="ib" data-z="-1" aria-label="Отдалить">\u2212</button>'
+            '<button class="ib" data-z="fit" aria-label="Показать все места" title="Показать все места">\u25ce</button></div>'
+            '<aside class="tpanel mpanel"><div class="k" style="margin-bottom:8px">Места</div><div id="pc">%s</div></aside><div class="attr" id="attr"></div></div>'
+            '<div class="row lgbar"><div class="k">Категории и цвет меток</div><div id="lg"></div></div></div>') % (len(pls), rows)
+    return page(cfg, "Места", body, 0, "places", '<script src="data/map.js"></script><script src="assets/map.js"></script>')
+
+
+def page_place(m, cfg, pl):
+    r = "../"
+    rows = ""
+    for owner, ev in pl.uses:
+        who = plink(r, owner) if hasattr(owner, "sex") else '<a href="%sfamilies/%s.html">семья %s</a>' % (r, owner.id, E(owner.id))
+        rows += '<tr><td>%s</td><td class="lb">%s</td><td>%s</td></tr>' % (who, E(ev.label), E(ev.date["disp"]))
+    co = ('<div class="mu sm">Координаты: %s, %s%s · <a href="../places.html#%s" style="color:var(--ac)">показать на карте</a></div>' % (
+        pl.lat, pl.lon, (" (%s)" % E(pl.coord_src)) if getattr(pl, "coord_src", "") else "", E(pl.id))) if pl.lat is not None and pl.lon is not None else ""
+    return page(cfg, pl.name, '<div class="pn"><div class="k">Место · %s</div><h1 class="h1 s">%s</h1>%s<table class="ev">%s</table></div>' % (E(pl.id), E(pl.name), co, rows), 1, "places")
+
+
+def page_sources(m, cfg, items=None, rev=None):
+    ss = sorted(m.sources.values(), key=lambda s: s.title.casefold())
+    docs = [i for i in (items or []) if i["type"] not in VISUAL]
+    dsec = ""
+    if docs:
+        dsec = '<h2 class="gh" id="docs">Документы <span class="mu sm">%d</span></h2><div class="mg">%s</div>' % (
+            len(docs), "".join(_doc_card("", i, rev, "docs") for i in docs))
+    rows = "".join('<a class="sc" href="sources/%s.html">%s<div class="nm">%s</div><div class="mu sm">%s</div><div class="ft"><span>%s</span><span>%d упом.</span></div></a>' % (
+        s.id, ic("books"), E(s.title), E(s.author), E(s.publ or ""), len(s.cites)) for s in ss)
+    rows = '<div class="sg">%s</div>' % rows if rows else ""
+    return page(cfg, "Источники", '<div class="pn"><h1 class="h2">Источники <span class="mu sm">%d</span></h1>%s%s</div>' % (len(ss), rows or '<div class="mu">Нет данных</div>', dsec), 0, "sources")
+
+
+def page_source(m, cfg, s):
+    r = "../"
+    meta = "".join('<div class="sp"><span class="mu">%s</span><span>%s</span></div>' % (k, _text(v)) for k, v in (("Автор", s.author), ("Издание", s.publ), ("Хранение", s.repo)) if v)
+    cites = "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (
+        plink(r, o) if hasattr(o, "sex") else '<a href="%sfamilies/%s.html">семья %s</a>' % (r, o.id, E(o.id)), E(pg)) for o, pg in s.cites)
+    txt = '<div class="bx"><div class="k">Текст</div><div class="rt">%s</div></div>' % rich(s.text) if s.text else ""
+    return page(cfg, s.title, '<div class="pn"><div class="k">Источник · %s</div><h1 class="h1 s">%s</h1>%s%s<div class="bx"><div class="k">Упоминания</div>%s</div></div>' % (
+        E(s.id), E(s.title), meta, txt, cites or '<div class="mu sm">Нет упоминаний</div>'), 1, "sources")
+
+
+def tree_data(m, start, gens):
+    """Компактные данные для интерактивного древа: люди [имя, пол, год рождения, год смерти, фото, ID семьи родителей, ID семей, место рождения, место смерти]."""
+    people = {}
+    for x in m.persons.values():
+        b, d = x.birth, x.death
+        people[x.id] = [x.name, x.sex, b.date["year"] if b else None, d.date["year"] if d else None,
+                        MEDIA_BASE + urllib.parse.quote(x.portrait["path"]) if getattr(x, "portrait", None) else "",
+                        x.famc[0].id if x.famc else "", [f.id for f in x.fams],
+                        b.place.name if b and b.place else "", d.place.name if d and d.place else "",
+                        [MEDIA_BASE + urllib.parse.quote(x.crop[0])] + list(x.crop[1:]) if getattr(x, "crop", None) else ""]
+    fams = {f.id: [f.husb.id if f.husb else "", f.wife.id if f.wife else "", [c.id for c in f.children]] for f in m.families.values()}
+    return {"p": people, "f": fams, "start": start.id if start else "", "gens": gens}
+
+
+def page_tree(m, cfg, start):
+    if not start:
+        return page(cfg, "Древо", '<div class="pn">Нет данных</div>', 0, "tree")
+    n = int(cfg["generations"])
+    static = ('<div class="pn" id="tstatic"><h1 class="h2">Древо предков: %s</h1><p class="mu sm">Простая версия без JavaScript. '
+              'Интерактивное древо открывается при включённом JavaScript.</p><div class="pw">%s</div></div>') % (E(start.name), _ped("", start, n))
+    body = static + '<div id="treebox" class="treebox" hidden></div>'
+    return page(cfg, "Древо", body, 0, "tree", '<script src="data/tree.js"></script><script src="assets/tree.js"></script>')
+
+
+def page_admin(m, cfg, info):
+    fi = info.get("faces")
+    faces_html = ('<div class="bx"><div class="k">Метки лиц (XMP)</div>Фото с метками: %d · имён: %d · сопоставлено с родословной: %d · ждут подтверждения: %d'
+                  '<div style="margin-top:8px"><a class="ch" href="faces.html">Люди на фото</a><a class="ch" href="data/name_queue.csv">name_queue.csv</a>'
+                  '<a class="ch" href="data/media_faces.csv">media_faces.csv</a></div></div>' % (fi["photos"], fi["names"], fi["matched"], fi["queue"])) if fi else ""
+    li = "".join("<li>%s</li>" % E(x) for x in info["problems"]) or "<li>Проблем не найдено</li>"
+    files = "".join('<a class="ch" href="data/%s">%s</a>' % (f, f) for f in ("people.csv", "families.csv", "places.csv", "sources.csv", "model.json"))
+    body = ('<div class="pn"><h1 class="h2">Администрирование</h1>'
+            '<div class="bx"><div class="k">Сборка</div>Файл: %s<br>Кодировка: %s %s<br>Людей: %d · семей: %d · мест: %d · источников: %d</div>'
+            '<div class="bx"><div class="k">Замечания к исходным данным (%d)</div><ul>%s</ul></div>'
+            '<div class="bx"><div class="k">Данные</div><div style="margin-top:8px">%s</div></div>%s'
+            '<p class="mu sm">Очередь подтверждения имён, загрузка и привязка медиа и конвертер появятся в локальной программе на следующих этапах.</p></div>') % (
+        E(info["file"]), E(info["encoding"]), E(info["note"]), len(m.persons), len(m.families), len(m.places), len(m.sources), len(info["problems"]), li, files, faces_html)
+    return page(cfg, "Администрирование", body, 0, "")

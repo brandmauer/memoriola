@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Места захоронений</name>
+<Placemark><name>Тула</name><Point><coordinates>37.6177,54.1931,0</coordinates></Point></Placemark>
+<Placemark><name>Москва</name><Point><coordinates>37.6173,55.7558,0</coordinates></Point></Placemark>
+<Placemark><name>Рязань</name><Point><coordinates>39.7416,54.6269,0</coordinates></Point></Placemark>
+<Placemark><name>Маршрут переезда</name><LineString><coordinates>37.6177,54.1931,0 37.6173,55.7558,0</coordinates></LineString></Placemark>
+</Document></kml>

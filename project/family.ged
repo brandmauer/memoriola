@@ -1,0 +1,5866 @@
+﻿0 HEAD
+1 SOUR RODOSLOVNAYA
+2 VERS 1.0
+2 NAME Демо-генератор родословной
+2 CORP Демо-проект
+3 ADDR ул. Тверская, д. 1
+4 ADR1 ул. Тверская, д. 1
+4 ADR2 подъезд 2
+4 ADR3 этаж 3
+4 CITY Москва
+4 STAE Москва
+4 POST 300000
+4 CTRY Россия
+3 PHON +7 (495) 000-00-00
+3 EMAIL demo@example.ru
+3 FAX +7 (495) 000-00-01
+3 WWW https://example.ru
+2 DATA Тестовые данные
+3 DATE 27 NOV 2026
+3 COPR CC0, свободное использование
+1 DEST ANY
+1 DATE 27 NOV 2026
+2 TIME 12:00:00
+1 SUBM @U1@
+1 SUBN @SN1@
+1 FILE sokolovy.ged
+1 COPR CC0, свободное использование
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 LANG Russian
+1 PLAC
+2 FORM Город, Регион, Страна
+1 NOTE Тестовая родословная Соколовых: 30 записей, все типы событий, атрибутов и вложений.
+2 CONT Все файлы лежат рядом с этим .ged без путей.
+0 @SN1@ SUBN
+1 SUBM @U1@
+1 FAMF Соколовы
+1 TEMP SLAKE
+1 ANCE 4
+1 DESC 4
+1 ORDI yes
+1 RIN 1
+0 @U1@ SUBM
+1 NAME Составитель Тестов
+1 ADDR ул. Арбат, д. 10
+2 ADR1 ул. Арбат, д. 10
+2 ADR2 подъезд 2
+2 ADR3 этаж 3
+2 CITY Москва
+2 STAE Москва
+2 POST 300000
+2 CTRY Россия
+1 PHON +7 (495) 111-22-33
+1 EMAIL sostavitel@example.ru
+1 FAX +7 (495) 111-22-34
+1 WWW https://example.ru/sokolovy
+1 OBJE @M1@
+1 LANG Russian
+1 LANG English
+1 RFN SUBM-1
+1 RIN 1
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @I1@ INDI
+1 RESN locked
+1 NAME Иван Петрович /Соколов/
+2 GIVN Иван Петрович
+2 NICK Ванюша
+2 SURN Соколов
+2 ROMN Ivan Petrovich /Sokolov/
+3 TYPE user defined
+2 FONE Иван Петрович /Соколов/
+3 TYPE user defined
+1 NAME Иван Соколов /Тульский/
+2 TYPE aka
+1 SEX M
+1 BIRT
+2 DATE 1 JUL 1890
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 3
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Тула, Тульская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CHR
+2 DATE 1 JUL 1890
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 1
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHR
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHR: тестовая запись.
+1 BAPM
+2 DATE 8 DEC 1890
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 2
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BAPM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BAPM: тестовая запись.
+1 CENS
+2 DATE 23 OCT 1939
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Лист 0
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 EVEN
+2 TYPE Награда
+2 DATE 26 OCT 1915
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 NOTE Памятная награда
+1 OCCU столяр
+1 CAST крестьянин
+2 DATE 4 JAN 1920
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 RESI
+2 DATE 21 JUL 1910
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 19 JUL 1962
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGE 72y
+2 AGNC ЗАГС
+2 CAUS сердечная недостаточность
+2 SOUR @S3@
+3 PAGE Акт о смерти № 10
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 26 DEC 1962
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M29@
+2 NOTE Похоронен(а) на городском кладбище
+1 CREM
+2 DATE 6 MAY 1962
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 BAPL
+2 STAT COMPLETED
+2 DATE 11 JUN 1920
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист BAPL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд BAPL
+1 CONL
+2 STAT COMPLETED
+2 DATE 11 JUN 1920
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист CONL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд CONL
+1 ENDL
+2 STAT COMPLETED
+2 DATE 11 JUN 1920
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист ENDL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд ENDL
+1 INIL
+2 STAT COMPLETED
+2 DATE 11 JUN 1920
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист INIL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд INIL
+1 FAMS @F1@
+1 SUBM @U1@
+1 ASSO @I3@
+2 RELA друг семьи
+2 SOUR @S4@
+3 PAGE Письмо
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 1
+3 NOTE @NT1@
+2 NOTE Дружили с юности
+1 ANCI @U1@
+1 RFN RF-1
+1 AFN AF0001
+1 REFN REF-1
+2 TYPE внутренний номер
+1 RIN 1
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S1@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Иван Петрович Соколов
+2 FILE foto_iv.jpg
+2 _PRIM Y
+1 OBJE @M1@
+1 OBJE @M2@
+0 @I2@ INDI
+1 NAME Мария Ивановна /Соколова/
+2 GIVN Мария Ивановна
+2 SURN Соколова
+2 ROMN Mariya Ivanovna /Sokolova/
+3 TYPE user defined
+1 NAME Мария Ивановна /Орлова/
+2 TYPE maiden
+2 GIVN Мария Ивановна
+2 SURN Орлова
+1 SEX F
+1 BIRT
+2 DATE 12 DEC 1894
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 4
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Тула, Тульская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BLES
+2 DATE 12 DEC 1894
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 2
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BLES
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BLES: тестовая запись.
+1 CHRA
+2 DATE 22 NOV 1924
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 3
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHRA
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHRA: тестовая запись.
+1 OCCU швея
+1 DSCR рост 178 см, русые волосы
+2 DATE 15 JUN 1924
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 RESI
+2 DATE 5 DEC 1914
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 8 MAR 1971
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGE 77y
+2 AGNC ЗАГС
+2 CAUS старость
+2 SOUR @S3@
+3 PAGE Акт о смерти № 11
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 15 AUG 1971
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M30@
+2 NOTE Похоронен(а) на городском кладбище
+1 PROB
+2 DATE 22 JAN 1971
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 NOTE Дело № 101
+1 BAPL
+2 STAT COMPLETED
+2 DATE 15 JUN 1924
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист BAPL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд BAPL
+1 CONL
+2 STAT COMPLETED
+2 DATE 15 JUN 1924
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист CONL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд CONL
+1 ENDL
+2 STAT COMPLETED
+2 DATE 15 JUN 1924
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист ENDL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд ENDL
+1 INIL
+2 STAT COMPLETED
+2 DATE 15 JUN 1924
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист INIL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд INIL
+1 FAMS @F1@
+1 SUBM @U1@
+1 RFN RF-2
+1 AFN AF0002
+1 REFN REF-2
+2 TYPE внутренний номер
+1 RIN 2
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S2@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Мария Ивановна Соколова
+2 FILE foto_ma.jpg
+2 _PRIM Y
+1 OBJE @M3@
+1 OBJE @M4@
+0 @I3@ INDI
+1 NAME Фёдор Семёнович /Никитин/
+2 GIVN Фёдор Семёнович
+2 SURN Никитин
+2 ROMN Fyodor Semyonovich /Nikitin/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE ABT 1888
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 5
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Рязань, Рязанская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BARM
+2 DATE 26 FEB 1901
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 3
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BARM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BARM: тестовая запись.
+1 BASM
+2 DATE 6 JUL 1901
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 4
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BASM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BASM: тестовая запись.
+1 OCCU железнодорожник
+1 EDUC высшее образование
+2 DATE 16 MAY 1918
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+1 RESI
+2 DATE 6 NOV 1908
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 15 NOV 1944
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGE 56y
+2 AGNC ЗАГС
+2 CAUS инсульт
+2 SOUR @S3@
+3 PAGE Акт о смерти № 12
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 22 APR 1944
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M31@
+2 NOTE Похоронен(а) на городском кладбище
+1 WILL
+2 DATE 2 SEP 1944
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 NOTE Дело № 102
+1 FAMS @F2@
+1 SUBM @U1@
+1 RFN RF-3
+1 AFN AF0003
+1 REFN REF-3
+2 TYPE внутренний номер
+1 RIN 3
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S3@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Фёдор Семёнович Никитин
+2 FILE foto_fe.jpg
+2 _PRIM Y
+1 OBJE @M5@
+1 OBJE @M6@
+0 @I4@ INDI
+1 NAME Анна Павловна /Никитина/
+2 GIVN Анна Павловна
+2 SURN Никитина
+2 ROMN Anna Pavlovna /Nikitina/
+3 TYPE user defined
+1 NAME Анна Павловна /Белова/
+2 TYPE maiden
+2 GIVN Анна Павловна
+2 SURN Белова
+1 SEX F
+1 BIRT
+2 DATE 24 APR 1892
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 6
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Рязань, Рязанская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CONF
+2 DATE 11 OCT 1906
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 4
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CONF
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CONF: тестовая запись.
+1 FCOM
+2 DATE 13 DEC 1901
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 5
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие FCOM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие FCOM: тестовая запись.
+1 OCCU учительница
+1 IDNO 45 12 345678
+2 DATE 27 OCT 1922
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+1 RESI
+2 DATE 17 APR 1912
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 26 JAN 1975
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGE 83y
+2 AGNC ЗАГС
+2 CAUS пневмония
+2 SOUR @S3@
+3 PAGE Акт о смерти № 13
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 6 JUN 1975
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M32@
+2 NOTE Похоронен(а) на городском кладбище
+1 CREM
+2 DATE 13 NOV 1975
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+1 FAMS @F2@
+1 SUBM @U1@
+1 RFN RF-4
+1 AFN AF0004
+1 REFN REF-4
+2 TYPE внутренний номер
+1 RIN 4
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S4@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Анна Павловна Никитина
+2 FILE foto_an.jpg
+2 _PRIM Y
+1 OBJE @M7@
+1 OBJE @M8@
+0 @I5@ INDI
+1 NAME Пётр Иванович /Соколов/
+2 GIVN Пётр Иванович
+2 SURN Соколов
+2 NSFX ст.
+2 ROMN Pyotr Ivanovich /Sokolov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE BET 1914 AND 1916
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 7
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Тула, Тульская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 ORDN
+2 DATE 3 DEC 1945
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 5
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие ORDN
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие ORDN: тестовая запись.
+1 NATU
+2 DATE 20 NOV 1955
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 6
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие NATU
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие NATU: тестовая запись.
+1 CENS
+2 DATE 24 JUN 1939
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Лист 4
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 OCCU инженер
+1 NATI русский
+2 DATE 3 DEC 1945
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 RESI
+2 DATE 20 JUN 1935
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 16 DEC 1985
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGE 70y
+2 AGNC ЗАГС
+2 CAUS сердечная недостаточность
+2 SOUR @S3@
+3 PAGE Акт о смерти № 14
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 23 MAY 1985
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M29@
+2 NOTE Похоронен(а) на городском кладбище
+1 PROB
+2 DATE 3 OCT 1985
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 NOTE Дело № 104
+1 BAPL
+2 STAT COMPLETED
+2 DATE 9 SEP 1945
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист BAPL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд BAPL
+1 CONL
+2 STAT COMPLETED
+2 DATE 9 SEP 1945
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист CONL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд CONL
+1 ENDL
+2 STAT COMPLETED
+2 DATE 9 SEP 1945
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист ENDL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд ENDL
+1 INIL
+2 STAT COMPLETED
+2 DATE 9 SEP 1945
+2 TEMP SLAKE
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Лист INIL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Обряд INIL
+1 SLGC
+2 FAMC @F1@
+2 STAT COMPLETED
+2 DATE 4 NOV 1960
+2 TEMP SLAKE
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 FAMC @F1@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F3@
+1 SUBM @U1@
+1 RFN RF-5
+1 AFN AF0005
+1 REFN REF-5
+2 TYPE внутренний номер
+1 RIN 5
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S5@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Пётр Иванович Соколов
+2 FILE foto_pe.jpg
+2 _PRIM Y
+1 OBJE @M9@
+1 OBJE @M10@
+0 @I6@ INDI
+1 NAME Елена Ивановна /Кузнецова/
+2 NPFX Др.
+2 GIVN Елена Ивановна
+2 NICK Лена
+2 SURN Кузнецова
+2 ROMN Elena Ivanovna /Kuznetsova/
+3 TYPE user defined
+1 NAME Елена Ивановна /Соколова/
+2 TYPE maiden
+2 GIVN Елена Ивановна
+2 SURN Соколова
+1 SEX F
+1 BIRT
+2 DATE 12 FEB 1920
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 8
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Тула, Тульская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 EMIG
+2 DATE 20 NOV 1955
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 6
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие EMIG
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие EMIG: тестовая запись.
+1 IMMI
+2 DATE 1 JUL 1956
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 7
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие IMMI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие IMMI: тестовая запись.
+1 OCCU врач
+1 NCHI 2
+2 DATE 15 AUG 1950
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 RESI
+2 DATE 5 FEB 1940
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 14 NOV 2003
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGE 83y
+2 AGNC ЗАГС
+2 CAUS старость
+2 SOUR @S3@
+3 PAGE Акт о смерти № 15
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 21 APR 2003
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M30@
+2 NOTE Похоронен(а) на городском кладбище
+1 WILL
+2 DATE 1 SEP 2003
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 NOTE Дело № 105
+1 FAMC @F1@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F4@
+1 SUBM @U1@
+1 RFN RF-6
+1 AFN AF0006
+1 REFN REF-6
+2 TYPE внутренний номер
+1 RIN 6
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S1@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Елена Ивановна Кузнецова
+2 FILE foto_el.jpg
+2 _PRIM Y
+1 OBJE @M11@
+1 OBJE @M12@
+0 @I7@ INDI
+1 NAME Николай Иванович /Соколов/
+2 GIVN Николай Иванович
+2 SURN Соколов
+2 ROMN Nikolay Ivanovich /Sokolov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE APR 1923
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 9
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Тула, Тульская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 GRAD
+2 DATE 15 APR 1943
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 7
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие GRAD
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие GRAD: тестовая запись.
+1 RETI
+2 DATE 22 SEP 1943
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 8
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие RETI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие RETI: тестовая запись.
+1 EVEN
+2 TYPE Награда
+2 DATE 20 JUL 1948
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 NOTE Памятная награда
+1 OCCU красноармеец
+1 NMR 0
+2 DATE 25 OCT 1953
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 RESI
+2 DATE 15 APR 1943
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 15 APR 1943
+2 PLAC Сталинград, Сталинградская область, СССР
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N48.7080
+4 LONG E44.5133
+2 AGE 20y
+2 AGNC ЗАГС
+2 CAUS погиб в бою
+2 SOUR @S3@
+3 PAGE Акт о смерти № 16
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 22 SEP 1943
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M31@
+2 NOTE Похоронен(а) на городском кладбище
+1 CREM
+2 DATE 2 FEB 1943
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+1 FAMC @F1@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-7
+1 AFN AF0007
+1 REFN REF-7
+2 TYPE внутренний номер
+1 RIN 7
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S2@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Николай Иванович Соколов
+2 FILE foto_ni.jpg
+2 _PRIM Y
+1 OBJE @M13@
+1 OBJE @M14@
+0 @I8@ INDI
+1 NAME Ольга Фёдоровна /Соколова/
+2 GIVN Ольга Фёдоровна
+2 SURN Соколова
+2 ROMN Olga Fyodorovna /Sokolova/
+3 TYPE user defined
+1 NAME Ольга Фёдоровна /Никитина/
+2 TYPE maiden
+2 GIVN Ольга Фёдоровна
+2 SURN Никитина
+1 SEX F
+1 BIRT
+2 DATE 24 JUN 1918
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 10
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Рязань, Рязанская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CHR
+2 DATE 24 JUN 1918
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 8
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHR
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHR: тестовая запись.
+1 BAPM
+2 DATE 4 NOV 1918
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 9
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BAPM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BAPM: тестовая запись.
+1 OCCU библиотекарь
+1 PROP Дом с садом
+2 DATE FROM 1946 TO 1948
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+1 RESI
+2 DATE 17 JUN 1938
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 24 SEP 1999
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGE 81y
+2 AGNC ЗАГС
+2 CAUS пневмония
+2 SOUR @S3@
+3 PAGE Акт о смерти № 17
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 4 FEB 1999
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M32@
+2 NOTE Похоронен(а) на городском кладбище
+1 PROB
+2 DATE 11 JUL 1999
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 NOTE Дело № 107
+1 FAMC @F2@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F3@
+1 SUBM @U1@
+1 RFN RF-8
+1 AFN AF0008
+1 REFN REF-8
+2 TYPE внутренний номер
+1 RIN 8
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Ольга Фёдоровна Соколова
+2 FILE foto_ol.jpg
+2 _PRIM Y
+1 OBJE @M15@
+1 OBJE @M16@
+0 @I9@ INDI
+1 NAME Василий Фёдорович /Никитин/
+2 GIVN Василий Фёдорович
+2 SURN Никитин
+2 ROMN Vasiliy Fyodorovich /Nikitin/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE CAL 1922
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 11
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Рязань, Рязанская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BLES
+2 DATE 8 NOV 1922
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 9
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BLES
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BLES: тестовая запись.
+1 CHRA
+2 DATE 18 OCT 1952
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Запись 10
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHRA
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHRA: тестовая запись.
+1 CENS
+2 DATE 25 FEB 1939
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 SOUR @S2@
+3 PAGE Лист 8
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 OCCU агроном
+1 RELI православие
+2 DATE 11 MAY 1952
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+1 RESI
+2 DATE 1 NOV 1942
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 22 NOV 1990
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGE 68y
+2 AGNC ЗАГС
+2 CAUS сердечная недостаточность
+2 SOUR @S3@
+3 PAGE Акт о смерти № 18
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 2 APR 1990
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M29@
+2 NOTE Похоронен(а) на городском кладбище
+1 WILL
+2 DATE 9 SEP 1990
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 NOTE Дело № 108
+1 FAMC @F2@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F5@
+1 SUBM @U1@
+1 RFN RF-9
+1 AFN AF0009
+1 REFN REF-9
+2 TYPE внутренний номер
+1 RIN 9
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S4@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Василий Фёдорович Никитин
+2 FILE foto_va.jpg
+2 _PRIM Y
+1 OBJE @M17@
+1 OBJE @M18@
+0 @I10@ INDI
+1 NAME Нина Сергеевна /Никитина/
+2 GIVN Нина Сергеевна
+2 SURN Никитина
+2 ROMN Nina Sergeevna /Nikitina/
+3 TYPE user defined
+1 NAME Нина Сергеевна /Захарова/
+2 TYPE maiden
+2 GIVN Нина Сергеевна
+2 SURN Захарова
+1 SEX F
+1 BIRT
+2 DATE 18 JAN 1925
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 12
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Калуга, Калужская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BARM
+2 DATE 4 APR 1938
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 10
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BARM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BARM: тестовая запись.
+1 BASM
+2 DATE 11 SEP 1938
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 11
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BASM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BASM: тестовая запись.
+1 OCCU бухгалтер
+1 RESI
+2 DATE FROM 1953 TO 1955
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+1 RESI
+2 DATE 11 JAN 1945
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 22 APR 2010
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 AGE 85y
+2 AGNC ЗАГС
+2 CAUS старость
+2 SOUR @S3@
+3 PAGE Акт о смерти № 19
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 2 SEP 2010
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M30@
+2 NOTE Похоронен(а) на городском кладбище
+1 CREM
+2 DATE 9 FEB 2010
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+1 FAMS @F5@
+1 SUBM @U1@
+1 RFN RF-10
+1 AFN AF0010
+1 REFN REF-10
+2 TYPE внутренний номер
+1 RIN 10
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S5@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Нина Сергеевна Никитина
+2 FILE foto_nn.jpg
+2 _PRIM Y
+1 OBJE @M19@
+1 OBJE @M20@
+0 @I11@ INDI
+1 NAME Михаил Андреевич /Кузнецов/
+2 GIVN Михаил Андреевич
+2 SURN Кузнецов
+2 ROMN Mikhail Andreevich /Kuznetsov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE EST 1918
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 13
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Калуга, Калужская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CONF
+2 DATE 5 MAR 1932
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 11
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CONF
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CONF: тестовая запись.
+1 FCOM
+2 DATE 7 MAY 1927
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 12
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие FCOM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие FCOM: тестовая запись.
+1 OCCU шофёр
+1 SSN 123-456-789 00
+2 DATE 21 MAR 1948
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+1 RESI
+2 DATE 11 SEP 1938
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 26 MAR 1980
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 AGE 62y
+2 AGNC ЗАГС
+2 CAUS инсульт
+2 SOUR @S3@
+3 PAGE Акт о смерти № 20
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 6 AUG 1980
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M31@
+2 NOTE Похоронен(а) на городском кладбище
+1 PROB
+2 DATE 13 JAN 1980
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 NOTE Дело № 110
+1 FAMS @F4@
+1 SUBM @U1@
+1 RFN RF-11
+1 AFN AF0011
+1 REFN REF-11
+2 TYPE внутренний номер
+1 RIN 11
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S1@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Михаил Андреевич Кузнецов
+2 FILE foto_mi.jpg
+2 _PRIM Y
+1 OBJE @M33@
+1 OBJE @M34@
+0 @I12@ INDI
+1 NAME Александр Петрович /Соколов/
+2 NPFX Проф.
+2 GIVN Александр Петрович
+2 NICK Саша
+2 SURN Соколов
+2 ROMN Aleksandr Petrovich /Sokolov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 25 NOV 1945
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 14
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 ORDN
+2 DATE 1 MAY 1975
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 12
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие ORDN
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие ORDN: тестовая запись.
+1 NATU
+2 DATE 18 APR 1985
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 13
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие NATU
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие NATU: тестовая запись.
+1 OCCU физик
+1 TITL Кандидат наук
+2 DATE 1 MAY 1975
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 18 NOV 1965
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F3@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F6@
+1 SUBM @U1@
+1 RFN RF-12
+1 AFN AF0012
+1 REFN REF-12
+2 TYPE внутренний номер
+1 RIN 12
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S2@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Александр Петрович Соколов
+2 FILE foto_al.jpg
+2 _PRIM Y
+1 OBJE @M35@
+1 OBJE @M36@
+0 @I13@ INDI
+1 NAME Татьяна Петровна /Морозова/
+2 GIVN Татьяна Петровна
+2 NICK Таня
+2 SURN Морозова
+2 ROMN Tatyana Petrovna /Morozova/
+3 TYPE user defined
+1 NAME Татьяна Петровна /Соколова/
+2 TYPE maiden
+2 GIVN Татьяна Петровна
+2 SURN Соколова
+1 SEX F
+1 BIRT
+2 DATE BEF 1949
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 15
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 EMIG
+2 DATE 16 OCT 1983
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 13
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие EMIG
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие EMIG: тестовая запись.
+1 IMMI
+2 DATE 24 JUN 1984
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 14
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие IMMI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие IMMI: тестовая запись.
+1 CENS
+2 DATE 1 JAN 1968
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Лист 12
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 EVEN
+2 TYPE Награда
+2 DATE 6 APR 1973
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 NOTE Памятная награда
+1 OCCU музыкант
+1 FACT Увлекался шахматами
+2 TYPE увлечение
+2 DATE 11 JUL 1978
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 1 JAN 1968
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F3@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F7@
+1 SUBM @U1@
+1 RFN RF-13
+1 AFN AF0013
+1 REFN REF-13
+2 TYPE внутренний номер
+1 RIN 13
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S3@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Татьяна Петровна Морозова
+2 FILE foto_ta.jpg
+2 _PRIM Y
+1 OBJE @M37@
+1 OBJE @M38@
+0 @I14@ INDI
+1 NAME Сергей Петрович /Соколов/
+2 GIVN Сергей Петрович
+2 SURN Соколов
+2 ROMN Sergey Petrovich /Sokolov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 19 JUN 1952
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 16
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 GRAD
+2 DATE 14 DEC 1974
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 14
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие GRAD
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие GRAD: тестовая запись.
+1 RETI
+2 DATE 5 NOV 2012
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 15
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие RETI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие RETI: тестовая запись.
+1 OCCU архитектор
+1 CAST крестьянин
+2 DATE 22 DEC 1982
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 12 JUN 1972
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 DEAT
+2 DATE 1 MAR 2015
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGE 63y
+2 AGNC ЗАГС
+2 CAUS старость
+2 SOUR @S3@
+3 PAGE Акт о смерти № 23
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Дата смерти
+3 QUAY 3
+3 NOTE @NT1@
+1 BURI
+2 DATE 8 AUG 2015
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 OBJE @M32@
+2 NOTE Похоронен(а) на городском кладбище
+1 WILL
+2 DATE 15 JAN 2015
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 NOTE Дело № 113
+1 FAMC @F3@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F8@
+1 SUBM @U1@
+1 RFN RF-14
+1 AFN AF0014
+1 REFN REF-14
+2 TYPE внутренний номер
+1 RIN 14
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S4@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Сергей Петрович Соколов
+2 FILE foto_se.jpg
+2 _PRIM Y
+1 OBJE @M39@
+0 @I15@ INDI
+1 NAME Галина Михайловна /Лебедева/
+2 GIVN Галина Михайловна
+2 SURN Лебедева
+2 ROMN Galina Mikhaylovna /Lebedeva/
+3 TYPE user defined
+1 NAME Галина Михайловна /Кузнецова/
+2 TYPE maiden
+2 GIVN Галина Михайловна
+2 SURN Кузнецова
+1 SEX F
+1 BIRT
+2 DATE AFT 1945
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 17
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Калуга, Калужская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CHR
+2 DATE 20 MAY 1946
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 15
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHR
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHR: тестовая запись.
+1 BAPM
+2 DATE 27 OCT 1946
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 16
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BAPM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BAPM: тестовая запись.
+1 OCCU химик
+1 DSCR рост 178 см, русые волосы
+2 DATE 23 NOV 1976
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+1 RESI
+2 DATE 13 MAY 1966
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F4@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F9@
+1 SUBM @U1@
+1 RFN RF-15
+1 AFN AF0015
+1 REFN REF-15
+2 TYPE внутренний номер
+1 RIN 15
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S5@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Галина Михайловна Лебедева
+2 FILE foto_ga.jpg
+2 _PRIM Y
+1 OBJE @M40@
+0 @I16@ INDI
+1 NAME Дмитрий Михайлович /Кузнецов/
+2 GIVN Дмитрий Михайлович
+2 SURN Кузнецов
+2 ROMN Dmitriy Mikhaylovich /Kuznetsov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 4 OCT 1950
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 18
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Калуга, Калужская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BLES
+2 DATE 4 OCT 1950
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 16
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BLES
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BLES: тестовая запись.
+1 CHRA
+2 DATE 14 SEP 1980
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 17
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHRA
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHRA: тестовая запись.
+1 OCCU пилот
+1 EDUC высшее образование
+2 DATE 7 APR 1980
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+1 RESI
+2 DATE 24 OCT 1970
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F4@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-16
+1 AFN AF0016
+1 REFN REF-16
+2 TYPE внутренний номер
+1 RIN 16
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S1@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Дмитрий Михайлович Кузнецов
+2 FILE foto_dm.jpg
+2 _PRIM Y
+1 OBJE @M41@
+0 @I17@ INDI
+1 NAME Людмила Николаевна /Соколова/
+2 GIVN Людмила Николаевна
+2 SURN Соколова
+2 ROMN Lyudmila Nikolaevna /Sokolova/
+3 TYPE user defined
+1 NAME Людмила Николаевна /Фролова/
+2 TYPE maiden
+2 GIVN Людмила Николаевна
+2 SURN Фролова
+1 SEX F
+1 BIRT
+2 DATE INT 8 JUN 1947 (по документу)
+2 PLAC Самара, Самарская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N53.1959
+4 LONG E50.1002
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 19
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Самара, Самарская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BARM
+2 DATE 21 SEP 1960
+2 PLAC Самара, Самарская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N53.1959
+4 LONG E50.1002
+2 SOUR @S2@
+3 PAGE Запись 17
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BARM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BARM: тестовая запись.
+1 BASM
+2 DATE 1 FEB 1960
+2 PLAC Самара, Самарская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N53.1959
+4 LONG E50.1002
+2 SOUR @S2@
+3 PAGE Запись 18
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BASM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BASM: тестовая запись.
+1 CENS
+2 DATE 1 JUN 1967
+2 PLAC Самара, Самарская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N53.1959
+4 LONG E50.1002
+2 SOUR @S2@
+3 PAGE Лист 16
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 OCCU учитель
+1 IDNO 45 12 345678
+2 DATE 11 DEC 1977
+2 PLAC Самара, Самарская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N53.1959
+4 LONG E50.1002
+1 RESI
+2 DATE 1 JUN 1967
+2 PLAC Самара, Самарская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N53.1959
+4 LONG E50.1002
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Самара
+3 STAE Самарская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMS @F6@
+1 SUBM @U1@
+1 RFN RF-17
+1 AFN AF0017
+1 REFN REF-17
+2 TYPE внутренний номер
+1 RIN 17
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S2@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Людмила Николаевна Соколова
+2 FILE foto_lu.jpg
+2 _PRIM Y
+1 OBJE @M1@
+0 @I18@ INDI
+1 NAME Виктор Павлович /Морозов/
+2 GIVN Виктор Павлович
+2 SURN Морозов
+2 ROMN Viktor Pavlovich /Morozov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 14 AUG 1946
+2 PLAC Казань, Татарстан, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7887
+4 LONG E49.1221
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 20
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Казань, Татарстан, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CONF
+2 DATE 1 FEB 1960
+2 PLAC Казань, Татарстан, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7887
+4 LONG E49.1221
+2 SOUR @S2@
+3 PAGE Запись 18
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CONF
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CONF: тестовая запись.
+1 FCOM
+2 DATE 3 APR 1955
+2 PLAC Казань, Татарстан, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7887
+4 LONG E49.1221
+2 SOUR @S2@
+3 PAGE Запись 19
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие FCOM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие FCOM: тестовая запись.
+1 OCCU журналист
+1 NATI русский
+2 DATE 17 FEB 1976
+2 PLAC Казань, Татарстан, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7887
+4 LONG E49.1221
+1 RESI
+2 DATE 7 AUG 1966
+2 PLAC Казань, Татарстан, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7887
+4 LONG E49.1221
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Казань
+3 STAE Татарстан
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMS @F7@
+1 SUBM @U1@
+1 RFN RF-18
+1 AFN AF0018
+1 REFN REF-18
+2 TYPE внутренний номер
+1 RIN 18
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Виктор Павлович Морозов
+2 FILE foto_vi.jpg
+2 _PRIM Y
+1 OBJE @M2@
+0 @I19@ INDI
+1 NAME Ирина Алексеевна /Соколова/
+2 GIVN Ирина Алексеевна
+2 SURN Соколова
+2 ROMN Irina Alekseevna /Sokolova/
+3 TYPE user defined
+1 NAME Ирина Алексеевна /Волкова/
+2 TYPE maiden
+2 GIVN Ирина Алексеевна
+2 SURN Волкова
+1 SEX F
+1 BIRT
+2 DATE 3 APR 1955
+2 PLAC Саратов, Саратовская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N51.5336
+4 LONG E46.0343
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 21
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Саратов, Саратовская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 ORDN
+2 DATE 6 OCT 1985
+2 PLAC Саратов, Саратовская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N51.5336
+4 LONG E46.0343
+2 SOUR @S2@
+3 PAGE Запись 19
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие ORDN
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие ORDN: тестовая запись.
+1 NATU
+2 DATE 23 SEP 1995
+2 PLAC Саратов, Саратовская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N51.5336
+4 LONG E46.0343
+2 SOUR @S2@
+3 PAGE Запись 20
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие NATU
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие NATU: тестовая запись.
+1 EVEN
+2 TYPE Награда
+2 DATE 1 JUL 1980
+2 PLAC Саратов, Саратовская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N51.5336
+4 LONG E46.0343
+2 NOTE Памятная награда
+1 OCCU переводчик
+1 NCHI 2
+2 DATE 6 OCT 1985
+2 PLAC Саратов, Саратовская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N51.5336
+4 LONG E46.0343
+1 RESI
+2 DATE 23 APR 1975
+2 PLAC Саратов, Саратовская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N51.5336
+4 LONG E46.0343
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Саратов
+3 STAE Саратовская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMS @F8@
+1 SUBM @U1@
+1 RFN RF-19
+1 AFN AF0019
+1 REFN REF-19
+2 TYPE внутренний номер
+1 RIN 19
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S4@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Ирина Алексеевна Соколова
+2 FILE foto_ir.jpg
+2 _PRIM Y
+1 OBJE @M3@
+0 @I20@ INDI
+1 NAME Борис Игоревич /Лебедев/
+2 GIVN Борис Игоревич
+2 SPFX фон
+2 SURN Лебедев
+2 ROMN Boris Igorevich /Lebedev/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 26 DEC 1944
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 22
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Нижний Новгород, Нижегородская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 EMIG
+2 DATE 7 SEP 1979
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 SOUR @S2@
+3 PAGE Запись 20
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие EMIG
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие EMIG: тестовая запись.
+1 IMMI
+2 DATE 15 MAY 1980
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 SOUR @S2@
+3 PAGE Запись 21
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие IMMI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие IMMI: тестовая запись.
+1 OCCU инженер
+1 NMR 1
+2 DATE 2 JUN 1974
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+1 RESI
+2 DATE 19 DEC 1964
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Нижний Новгород
+3 STAE Нижегородская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMS @F9@
+1 SUBM @U1@
+1 RFN RF-20
+1 AFN AF0020
+1 REFN REF-20
+2 TYPE внутренний номер
+1 RIN 20
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S5@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Борис Игоревич Лебедев
+2 FILE foto_bo.jpg
+2 _PRIM Y
+1 OBJE @M4@
+0 @I21@ INDI
+1 NAME Андрей Александрович /Соколов/
+2 GIVN Андрей Александрович
+2 NICK Андрюха
+2 SURN Соколов
+2 NSFX мл.
+2 ROMN Andrey Aleksandrovich /Sokolov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE ABT 1972
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 23
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 GRAD
+2 DATE 2 NOV 1994
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 21
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие GRAD
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие GRAD: тестовая запись.
+1 RETI
+2 DATE 14 APR 2026
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 22
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие RETI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие RETI: тестовая запись.
+1 CENS
+2 DATE 27 MAY 1992
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Лист 20
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 OCCU программист
+1 PROP Дом с садом
+2 DATE FROM 2000 TO 2002
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 27 MAY 1992
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F6@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 FAMS @F10@
+1 SUBM @U1@
+1 RFN RF-21
+1 AFN AF0021
+1 REFN REF-21
+2 TYPE внутренний номер
+1 RIN 21
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S1@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Андрей Александрович Соколов
+2 FILE foto_an2.jpg
+2 _PRIM Y
+1 OBJE @M5@
+0 @I22@ INDI
+1 NAME Екатерина Александровна /Соколова/
+2 GIVN Екатерина Александровна
+2 SURN Соколова
+2 ROMN Ekaterina Aleksandrovna /Sokolova/
+3 TYPE user defined
+1 SEX F
+1 BIRT
+2 DATE 17 JUL 1975
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 24
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CHR
+2 DATE 17 JUL 1975
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 22
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHR
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHR: тестовая запись.
+1 BAPM
+2 DATE 24 DEC 1975
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 23
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BAPM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BAPM: тестовая запись.
+1 OCCU художник
+1 RELI православие
+2 DATE 20 JAN 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 10 JUL 1995
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F6@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-22
+1 AFN AF0022
+1 REFN REF-22
+2 TYPE внутренний номер
+1 RIN 22
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S2@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Екатерина Александровна Соколова
+2 FILE foto_ek.jpg
+2 _PRIM Y
+1 OBJE @M6@
+0 @I23@ INDI
+1 NAME Мария Викторовна /Морозова/
+2 GIVN Мария Викторовна
+2 SURN Морозова
+2 ROMN Mariya Viktorovna /Morozova/
+3 TYPE user defined
+1 SEX F
+1 BIRT
+2 DATE BET 1973 AND 1975
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 25
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BLES
+2 DATE 23 SEP 1974
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 23
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BLES
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BLES: тестовая запись.
+1 CHRA
+2 DATE 6 AUG 2004
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 24
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHRA
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHRA: тестовая запись.
+1 OCCU врач
+1 RESI
+2 DATE FROM 2002 TO 2004
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 16 SEP 1994
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F7@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-23
+1 AFN AF0023
+1 REFN REF-23
+2 TYPE внутренний номер
+1 RIN 23
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S3@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Мария Викторовна Морозова
+2 FILE foto_ma2.jpg
+2 _PRIM Y
+1 OBJE @M7@
+0 @I24@ INDI
+1 NAME Павел Викторович /Морозов/
+2 GIVN Павел Викторович
+2 SURN Морозов
+2 ROMN Pavel Viktorovich /Morozov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 7 FEB 1978
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 26
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BARM
+2 DATE 20 MAY 1991
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 24
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BARM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BARM: тестовая запись.
+1 BASM
+2 DATE 27 OCT 1991
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 25
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BASM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BASM: тестовая запись.
+1 OCCU юрист
+1 SSN 123-456-789 00
+2 DATE 10 AUG 2008
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 27 FEB 1998
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F7@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-24
+1 AFN AF0024
+1 REFN REF-24
+2 TYPE внутренний номер
+1 RIN 24
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S4@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Павел Викторович Морозов
+2 FILE foto_pa.jpg
+2 _PRIM Y
+1 OBJE @M8@
+0 @I25@ INDI
+1 NAME Анна Сергеевна /Соколова/
+2 GIVN Анна Сергеевна
+2 SURN Соколова
+2 ROMN Anna Sergeevna /Sokolova/
+3 TYPE user defined
+1 SEX F
+1 BIRT
+2 DATE JAN 1980
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 27
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CONF
+2 DATE 3 JUL 1994
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 25
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CONF
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CONF: тестовая запись.
+1 FCOM
+2 DATE 5 SEP 1989
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 26
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие FCOM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие FCOM: тестовая запись.
+1 CENS
+2 DATE 9 JAN 2000
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Лист 24
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 EVEN
+2 TYPE Награда
+2 DATE 14 APR 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 NOTE Памятная награда
+1 OCCU дизайнер
+1 TITL Кандидат наук
+2 DATE 19 JUL 2010
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 9 JAN 2000
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F8@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-25
+1 AFN AF0025
+1 REFN REF-25
+2 TYPE внутренний номер
+1 RIN 25
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S5@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Анна Сергеевна Соколова
+2 FILE foto_anna.jpg
+2 _PRIM Y
+1 OBJE @M9@
+0 @I26@ INDI
+1 RESN confidential
+1 NAME Артём Сергеевич /Соколов/
+2 GIVN Артём Сергеевич
+2 SURN Соколов
+2 ROMN Artyom Sergeevich /Sokolov/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE 1 SEP 1985
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 28
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 ORDN
+2 DATE 4 MAR 2015
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 26
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие ORDN
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие ORDN: тестовая запись.
+1 NATU
+2 DATE 21 FEB 2025
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 27
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие NATU
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие NATU: тестовая запись.
+1 ADOP
+2 DATE 24 MAR 1987
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 NOTE Усыновлён в 1987 году
+2 FAMC @F8@
+3 ADOP BOTH
+1 OCCU музыкант
+1 FACT Увлекался шахматами
+2 TYPE увлечение
+2 DATE 4 MAR 2015
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 21 SEP 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 SUBM @U1@
+1 RFN RF-26
+1 AFN AF0026
+1 REFN REF-26
+2 TYPE внутренний номер
+1 RIN 26
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S1@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Артём Сергеевич Соколов
+2 FILE foto_ar.jpg
+2 _PRIM Y
+1 OBJE @M10@
+0 @I27@ INDI
+1 NAME Олег Борисович /Лебедев/
+2 GIVN Олег Борисович
+2 SURN Лебедев
+2 ROMN Oleg Borisovich /Lebedev/
+3 TYPE user defined
+1 SEX M
+1 BIRT
+2 DATE CAL 1972
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 29
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Калуга, Калужская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 EMIG
+2 DATE 3 AUG 2007
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 27
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие EMIG
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие EMIG: тестовая запись.
+1 IMMI
+2 DATE 11 APR 2008
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 SOUR @S2@
+3 PAGE Запись 28
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие IMMI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие IMMI: тестовая запись.
+1 OCCU фотограф
+1 CAST крестьянин
+2 DATE 25 MAY 2002
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+1 RESI
+2 DATE 15 NOV 1992
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Калуга
+3 STAE Калужская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F9@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 RFN RF-27
+1 AFN AF0027
+1 REFN REF-27
+2 TYPE внутренний номер
+1 RIN 27
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S2@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Олег Борисович Лебедев
+2 FILE foto_ol2.jpg
+2 _PRIM Y
+1 OBJE @M11@
+0 @I28@ INDI
+1 NAME Юлия Витальевна /Соколова/
+2 GIVN Юлия Витальевна
+2 SURN Соколова
+2 ROMN Yuliya Vitalevna /Sokolova/
+3 TYPE user defined
+1 NAME Юлия Витальевна /Ким/
+2 TYPE maiden
+2 GIVN Юлия Витальевна
+2 SURN Ким
+1 SEX F
+1 BIRT
+2 DATE 4 OCT 1974
+2 PLAC Новосибирск, Новосибирская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.0084
+4 LONG E82.9357
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 30
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Новосибирск, Новосибирская область, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 GRAD
+2 DATE 26 APR 1996
+2 PLAC Новосибирск, Новосибирская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.0084
+4 LONG E82.9357
+2 SOUR @S2@
+3 PAGE Запись 28
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие GRAD
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие GRAD: тестовая запись.
+1 RETI
+2 DATE 9 MAR 2026
+2 PLAC Новосибирск, Новосибирская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.0084
+4 LONG E82.9357
+2 SOUR @S2@
+3 PAGE Запись 29
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие RETI
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие RETI: тестовая запись.
+1 OCCU биолог
+1 DSCR рост 178 см, русые волосы
+2 DATE 7 APR 2004
+2 PLAC Новосибирск, Новосибирская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.0084
+4 LONG E82.9357
+1 RESI
+2 DATE 24 OCT 1994
+2 PLAC Новосибирск, Новосибирская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.0084
+4 LONG E82.9357
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Новосибирск
+3 STAE Новосибирская область
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMS @F10@
+1 SUBM @U1@
+1 RFN RF-28
+1 AFN AF0028
+1 REFN REF-28
+2 TYPE внутренний номер
+1 RIN 28
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Юлия Витальевна Соколова
+2 FILE foto_yu.jpg
+2 _PRIM Y
+1 OBJE @M12@
+0 @I29@ INDI
+1 RESN privacy
+1 NAME Софья Андреевна /Соколова/
+2 GIVN Софья Андреевна
+2 SURN Соколова
+2 ROMN Sofya Andreevna /Sokolova/
+3 TYPE user defined
+1 SEX F
+1 BIRT
+2 DATE EST 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 31
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 CHR
+2 DATE 15 DEC 2005
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Запись 29
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHR
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHR: тестовая запись.
+1 BAPM
+2 DATE 22 MAY 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 30
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BAPM
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BAPM: тестовая запись.
+1 CENS
+2 DATE 8 DEC 2025
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Лист 28
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 OCCU студентка
+1 EDUC высшее образование
+2 DATE 18 JUN 2035
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 8 DEC 2025
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F10@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 DESI @U1@
+1 RFN RF-29
+1 AFN AF0029
+1 REFN REF-29
+2 TYPE внутренний номер
+1 RIN 29
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT3@
+1 SOUR @S4@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Софья Андреевна Соколова
+2 FILE foto_so.jpg
+2 _PRIM Y
+1 OBJE @M13@
+0 @I30@ INDI
+1 NAME Софья Андреевна /Соколова/
+2 GIVN Софья Андреевна
+2 SURN Соколова
+2 ROMN Sofya Andreevna /Sokolova/
+3 TYPE user defined
+1 SEX F
+1 BIRT
+2 DATE 22 MAY 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC Церковь
+2 RELI православие
+2 SOUR @S1@
+3 PAGE Книга 1, стр. 32
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Родился в Москва, Москва, Россия
+3 QUAY 3
+3 NOTE @NT1@
+1 BLES
+2 DATE 22 MAY 2005
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 30
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие BLES
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие BLES: тестовая запись.
+1 CHRA
+2 DATE 23 JAN 2026
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S2@
+3 PAGE Запись 31
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Событие CHRA
+3 QUAY 2
+3 NOTE @NT1@
+2 NOTE Событие CHRA: тестовая запись.
+1 OCCU студентка
+1 IDNO 45 12 345678
+2 DATE 25 NOV 2035
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+1 RESI
+2 DATE 15 MAY 2025
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 PHON +7 (495) 123-45-67
+2 EMAIL info@example.ru
+2 FAX +7 (495) 123-45-68
+2 WWW https://example.ru
+1 FAMC @F10@
+2 PEDI birth
+2 STAT proven
+2 NOTE Родство подтверждено
+1 SUBM @U1@
+1 ALIA @I29@
+1 RFN RF-30
+1 AFN AF0030
+1 REFN REF-30
+2 TYPE внутренний номер
+1 RIN 30
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S5@
+2 PAGE Общая ссылка
+2 QUAY 2
+1 OBJE
+2 FORM jpg
+2 TITL Фото: Софья Андреевна Соколова
+2 FILE foto_so2.jpg
+2 _PRIM Y
+1 OBJE @M14@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I5@
+1 CHIL @I6@
+1 CHIL @I7@
+1 NCHI 3
+1 ENGA
+2 DATE 23 JAN 1912
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Дело ENGA
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись ENGA
+3 QUAY 2
+3 NOTE @NT1@
+1 MARB
+2 DATE 24 APR 1913
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Дело MARB
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись MARB
+3 QUAY 2
+3 NOTE @NT1@
+1 MARC
+2 DATE 24 APR 1913
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Дело MARC
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись MARC
+3 QUAY 2
+3 NOTE @NT1@
+1 MARL
+2 DATE 24 APR 1913
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Дело MARL
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись MARL
+3 QUAY 2
+3 NOTE @NT1@
+1 MARS
+2 DATE 24 APR 1913
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S4@
+3 PAGE Дело MARS
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись MARS
+3 QUAY 2
+3 NOTE @NT1@
+1 CENS
+2 DATE 17 DEC 1926
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 SOUR @S2@
+3 PAGE Лист 5
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Перепись
+3 QUAY 2
+3 NOTE @NT1@
+1 EVEN
+2 TYPE Золотая свадьба?
+2 DATE 2 DEC 1938
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 NOTE Тестовое событие
+1 MARR
+2 TYPE церковный брак
+2 DATE 24 APR 1913
+2 PLAC Тула, Тульская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.1931
+4 LONG E37.6177
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Тула
+3 STAE Тульская область
+3 POST 300000
+3 CTRY Россия
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 1
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M21@
+2 HUSB
+3 AGE 23y
+2 WIFE
+3 AGE 19y
+1 REFN FAM-1
+2 TYPE номер семьи
+1 RIN 1
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F2@ FAM
+1 HUSB @I3@
+1 WIFE @I4@
+1 CHIL @I8@
+1 CHIL @I9@
+1 NCHI 2
+1 MARR
+2 TYPE гражданский брак
+2 DATE 7 JUN 1916
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 2
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M22@
+2 HUSB
+3 AGE 28y
+2 WIFE
+3 AGE 24y
+1 REFN FAM-2
+2 TYPE номер семьи
+1 RIN 2
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F3@ FAM
+1 HUSB @I5@
+1 WIFE @I8@
+1 CHIL @I12@
+1 CHIL @I13@
+1 CHIL @I14@
+1 NCHI 3
+1 MARR
+2 TYPE церковный брак
+2 DATE 14 AUG 1943
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 3
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M23@
+2 HUSB
+3 AGE 28y
+2 WIFE
+3 AGE 25y
+1 SLGS
+2 STAT COMPLETED
+2 DATE 14 MAY 1970
+2 TEMP SLAKE
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 SOUR @S4@
+3 PAGE Запись
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Запись найдена в источнике
+3 QUAY 2
+3 NOTE @NT1@
+1 REFN FAM-3
+2 TYPE номер семьи
+1 RIN 3
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F4@ FAM
+1 HUSB @I11@
+1 WIFE @I6@
+1 CHIL @I15@
+1 CHIL @I16@
+1 NCHI 2
+1 MARR
+2 TYPE гражданский брак
+2 DATE 22 APR 1944
+2 PLAC Калуга, Калужская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.5138
+4 LONG E36.2612
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 4
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M24@
+2 HUSB
+3 AGE 26y
+2 WIFE
+3 AGE 24y
+1 REFN FAM-4
+2 TYPE номер семьи
+1 RIN 4
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F5@ FAM
+1 HUSB @I9@
+1 WIFE @I10@
+1 NCHI 0
+1 MARR
+2 TYPE церковный брак
+2 DATE 6 SEP 1948
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Рязань
+3 STAE Рязанская область
+3 POST 300000
+3 CTRY Россия
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 5
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M25@
+2 HUSB
+3 AGE 26y
+2 WIFE
+3 AGE 23y
+1 ANUL
+2 DATE 20 FEB 1949
+2 PLAC Рязань, Рязанская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N54.6269
+4 LONG E39.7416
+2 CAUS по решению суда
+2 NOTE Брак аннулирован
+1 REFN FAM-5
+2 TYPE номер семьи
+1 RIN 5
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F6@ FAM
+1 HUSB @I12@
+1 WIFE @I17@
+1 CHIL @I21@
+1 CHIL @I22@
+1 NCHI 2
+1 MARR
+2 TYPE гражданский брак
+2 DATE 8 AUG 1970
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 6
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M26@
+2 HUSB
+3 AGE 25y
+2 WIFE
+3 AGE 23y
+1 REFN FAM-6
+2 TYPE номер семьи
+1 RIN 6
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F7@ FAM
+1 HUSB @I18@
+1 WIFE @I13@
+1 CHIL @I23@
+1 CHIL @I24@
+1 NCHI 2
+1 MARR
+2 TYPE церковный брак
+2 DATE 17 JUL 1972
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Москва
+3 STAE Москва
+3 POST 300000
+3 CTRY Россия
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 7
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M27@
+2 HUSB
+3 AGE 26y
+2 WIFE
+3 AGE 24y
+1 REFN FAM-7
+2 TYPE номер семьи
+1 RIN 7
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F8@ FAM
+1 RESN privacy
+1 HUSB @I14@
+1 WIFE @I19@
+1 CHIL @I25@
+1 CHIL @I26@
+1 NCHI 2
+1 MARR
+2 TYPE гражданский брак
+2 DATE 3 JUN 1978
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 8
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M28@
+2 HUSB
+3 AGE 26y
+2 WIFE
+3 AGE 23y
+1 REFN FAM-8
+2 TYPE номер семьи
+1 RIN 8
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F9@ FAM
+1 HUSB @I20@
+1 WIFE @I15@
+1 CHIL @I27@
+1 NCHI 1
+1 MARR
+2 TYPE церковный брак
+2 DATE 2 NOV 1970
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 ADDR ул. Ленина, д. 5, кв. 12
+3 ADR1 ул. Ленина, д. 5, кв. 12
+3 ADR2 подъезд 2
+3 ADR3 этаж 3
+3 CITY Нижний Новгород
+3 STAE Нижегородская область
+3 POST 300000
+3 CTRY Россия
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 9
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M21@
+2 HUSB
+3 AGE 26y
+2 WIFE
+3 AGE 24y
+1 DIV
+2 DATE 26 JAN 1975
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 SOUR @S3@
+3 PAGE Акт о разводе
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Развод
+3 QUAY 3
+3 NOTE @NT1@
+1 DIVF
+2 DATE 19 AUG 1975
+2 PLAC Нижний Новгород, Нижегородская область, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N56.2965
+4 LONG E43.9361
+2 NOTE Заявление о разводе подано
+1 REFN FAM-9
+2 TYPE номер семьи
+1 RIN 9
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @F10@ FAM
+1 HUSB @I21@
+1 WIFE @I28@
+1 CHIL @I29@
+1 CHIL @I30@
+1 NCHI 1
+1 MARR
+2 TYPE гражданский брак
+2 DATE 15 JUL 2003
+2 PLAC Москва, Москва, Россия
+3 FORM Город, Регион, Страна
+3 MAP
+4 LATI N55.7558
+4 LONG E37.6173
+2 AGNC ЗАГС
+2 SOUR @S3@
+3 PAGE Акт о браке № 10
+3 EVEN BIRT
+4 ROLE CHIL
+3 DATA
+4 DATE 12 MAR 2020
+4 TEXT Брак зарегистрирован
+3 QUAY 3
+3 NOTE @NT1@
+2 OBJE @M22@
+2 HUSB
+3 AGE 31y
+2 WIFE
+3 AGE 29y
+1 REFN FAM-10
+2 TYPE номер семьи
+1 RIN 10
+1 SUBM @U1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+1 NOTE @NT2@
+1 SOUR @S3@
+2 PAGE Брачная книга
+2 QUAY 3
+0 @S1@ SOUR
+1 DATA
+2 EVEN BIRT, DEAT, MARR
+3 DATE FROM 1880 TO 1990
+3 PLAC Россия
+2 AGNC Церковный приход
+2 NOTE Охват источника
+1 AUTH Церковный приход
+1 TITL Метрическая книга церкви
+1 ABBR Метр. книга
+1 PUBL Москва, 1990
+1 TEXT Текст источника: записи о рождениях,
+2 CONT браках и смертях.
+1 REPO @R1@
+2 NOTE Хранится в архиве
+2 CALN Ф.1 Оп.1 Д.10
+3 MEDI book
+1 REFN SRC-1
+2 TYPE шифр
+1 RIN 1
+1 OBJE @M33@
+1 NOTE @NT1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @S2@ SOUR
+1 DATA
+2 EVEN BIRT, DEAT, MARR
+3 DATE FROM 1880 TO 1990
+3 PLAC Россия
+2 AGNC Статкомитет
+2 NOTE Охват источника
+1 AUTH Статкомитет
+1 TITL Всероссийская перепись населения
+1 ABBR Перепись
+1 PUBL Москва, 1990
+1 TEXT Текст источника: записи о рождениях,
+2 CONT браках и смертях.
+1 REPO @R1@
+2 NOTE Хранится в архиве
+2 CALN Ф.2 Оп.1 Д.11
+3 MEDI book
+1 REFN SRC-2
+2 TYPE шифр
+1 RIN 2
+1 OBJE @M34@
+1 NOTE @NT1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @S3@ SOUR
+1 DATA
+2 EVEN BIRT, DEAT, MARR
+3 DATE FROM 1880 TO 1990
+3 PLAC Россия
+2 AGNC Отдел ЗАГС
+2 NOTE Охват источника
+1 AUTH Отдел ЗАГС
+1 TITL Книги записей актов гражданского состояния
+1 ABBR Книги ЗАГС
+1 PUBL Москва, 1990
+1 TEXT Текст источника: записи о рождениях,
+2 CONT браках и смертях.
+1 REPO @R1@
+2 NOTE Хранится в архиве
+2 CALN Ф.3 Оп.1 Д.12
+3 MEDI book
+1 REFN SRC-3
+2 TYPE шифр
+1 RIN 3
+1 OBJE @M35@
+1 NOTE @NT1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @S4@ SOUR
+1 DATA
+2 EVEN BIRT, DEAT, MARR
+3 DATE FROM 1880 TO 1990
+3 PLAC Россия
+2 AGNC Соколов А. П.
+2 NOTE Охват источника
+1 AUTH Соколов А. П.
+1 TITL Семейный архив Соколовых
+1 ABBR Семейный архив
+1 PUBL Москва, 1990
+1 TEXT Текст источника: записи о рождениях,
+2 CONT браках и смертях.
+1 REPO @R2@
+2 NOTE Хранится в архиве
+2 CALN Ф.4 Оп.1 Д.13
+3 MEDI manuscript
+1 REFN SRC-4
+2 TYPE шифр
+1 RIN 4
+1 OBJE @M36@
+1 NOTE @NT1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @S5@ SOUR
+1 DATA
+2 EVEN BIRT, DEAT, MARR
+3 DATE FROM 1880 TO 1990
+3 PLAC Россия
+2 AGNC Редколлегия
+2 NOTE Охват источника
+1 AUTH Редколлегия
+1 TITL Книга памяти
+1 ABBR Книга памяти
+1 PUBL Москва, 1990
+1 TEXT Текст источника: записи о рождениях,
+2 CONT браках и смертях.
+1 REPO @R2@
+2 NOTE Хранится в архиве
+2 CALN Ф.5 Оп.1 Д.14
+3 MEDI book
+1 REFN SRC-5
+2 TYPE шифр
+1 RIN 5
+1 OBJE @M37@
+1 NOTE @NT1@
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @R1@ REPO
+1 NAME Государственный архив Тульской области
+1 ADDR ул. Архивная, д. 3
+2 ADR1 ул. Архивная, д. 3
+2 ADR2 подъезд 2
+2 ADR3 этаж 3
+2 CITY Тула
+2 STAE Тульская область
+2 POST 300000
+2 CTRY Россия
+1 PHON +7 (4872) 11-22-33
+1 EMAIL archive@example.ru
+1 FAX +7 (4872) 11-22-34
+1 WWW https://archive.example.ru
+1 NOTE @NT1@
+1 REFN R1-REF
+2 TYPE код
+1 RIN 1
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @R2@ REPO
+1 NAME Семейный архив Соколовых
+1 ADDR ул. Архивная, д. 3
+2 ADR1 ул. Архивная, д. 3
+2 ADR2 подъезд 2
+2 ADR3 этаж 3
+2 CITY Тула
+2 STAE Тульская область
+2 POST 300000
+2 CTRY Россия
+1 PHON +7 (4872) 11-22-33
+1 EMAIL archive@example.ru
+1 FAX +7 (4872) 11-22-34
+1 WWW https://archive.example.ru
+1 NOTE @NT1@
+1 REFN R2-REF
+2 TYPE код
+1 RIN 2
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @NT1@ NOTE Общая заметка к источнику.
+1 SOUR @S4@
+2 PAGE Стр. 1
+1 REFN NOTE-1
+2 TYPE заметка
+1 RIN 1
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @NT2@ NOTE Заметка о семье.
+1 CONT Вторая строка заметки.
+1 SOUR @S4@
+2 PAGE Стр. 2
+1 REFN NOTE-2
+2 TYPE заметка
+1 RIN 2
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @NT3@ NOTE Заметка о человеке: тестовые данные.
+1 SOUR @S4@
+2 PAGE Стр. 3
+1 REFN NOTE-3
+2 TYPE заметка
+1 RIN 3
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M1@ OBJE
+1 FILE semeynoe_foto_1913.jpg
+2 FORM jpg
+3 TYPE photo
+2 TITL Семейное фото, 1913
+1 REFN MEDIA-M1
+2 TYPE медиа
+1 RIN 1
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE semeynoe_foto_1913.jpg
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M2@ OBJE
+1 FILE gruppovoe_foto.jpeg
+2 FORM jpeg
+3 TYPE photo
+2 TITL Групповое фото семьи
+1 REFN MEDIA-M2
+2 TYPE медиа
+1 RIN 2
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE gruppovoe_foto.jpeg
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M3@ OBJE
+1 FILE dom_tula.png
+2 FORM png
+3 TYPE photo
+2 TITL Дом в Туле
+1 REFN MEDIA-M3
+2 TYPE медиа
+1 RIN 3
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE dom_tula.png
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M4@ OBJE
+1 FILE svadba_1943.bmp
+2 FORM bmp
+3 TYPE photo
+2 TITL Свадьба 1943
+1 REFN MEDIA-M4
+2 TYPE медиа
+1 RIN 4
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE svadba_1943.bmp
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M5@ OBJE
+1 FILE nadgrobie_nikolaya.tif
+2 FORM tif
+3 TYPE tombstone
+2 TITL Надгробие Николая Соколова
+1 REFN MEDIA-M5
+2 TYPE медиа
+1 RIN 5
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE nadgrobie_nikolaya.tif
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M6@ OBJE
+1 FILE portret.tiff
+2 FORM tiff
+3 TYPE photo
+2 TITL Студийный портрет
+1 REFN MEDIA-M6
+2 TYPE медиа
+1 RIN 6
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE portret.tiff
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M7@ OBJE
+1 FILE dom_ryazan.webp
+2 FORM webp
+3 TYPE photo
+2 TITL Дом в Рязани
+1 REFN MEDIA-M7
+2 TYPE медиа
+1 RIN 7
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE dom_ryazan.webp
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M8@ OBJE
+1 FILE skan_metriki.pcx
+2 FORM pcx
+3 TYPE card
+2 TITL Скан метрической записи
+1 REFN MEDIA-M8
+2 TYPE медиа
+1 RIN 8
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE skan_metriki.pcx
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M9@ OBJE
+1 FILE znachok.ico
+2 FORM ico
+3 TYPE electronic
+2 TITL Значок семьи
+1 REFN MEDIA-M9
+2 TYPE медиа
+1 RIN 9
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE znachok.ico
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M10@ OBJE
+1 FILE semya_animaciya.gif
+2 FORM gif
+3 TYPE photo
+2 TITL Анимация: семья Соколовых
+1 REFN MEDIA-M10
+2 TYPE медиа
+1 RIN 10
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE semya_animaciya.gif
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M11@ OBJE
+1 FILE gerb_semi.svg
+2 FORM svg
+3 TYPE electronic
+2 TITL Семейный герб
+1 REFN MEDIA-M11
+2 TYPE медиа
+1 RIN 11
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE gerb_semi.svg
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M12@ OBJE
+1 FILE audio_1.wav
+2 FORM wav
+3 TYPE audio
+2 TITL Голос Ивана Петровича
+1 REFN MEDIA-M12
+2 TYPE медиа
+1 RIN 12
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_1.wav
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M13@ OBJE
+1 FILE audio_2.mp3
+2 FORM mp3
+3 TYPE audio
+2 TITL Колыбельная Марии
+1 REFN MEDIA-M13
+2 TYPE медиа
+1 RIN 13
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_2.mp3
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M14@ OBJE
+1 FILE audio_3.ogg
+2 FORM ogg
+3 TYPE audio
+2 TITL Интервью с Петром
+1 REFN MEDIA-M14
+2 TYPE медиа
+1 RIN 14
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_3.ogg
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M15@ OBJE
+1 FILE audio_4.flac
+2 FORM flac
+3 TYPE audio
+2 TITL Песня семьи
+1 REFN MEDIA-M15
+2 TYPE медиа
+1 RIN 15
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_4.flac
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M16@ OBJE
+1 FILE audio_5.m4a
+2 FORM m4a
+3 TYPE audio
+2 TITL Радиозапись 1943
+1 REFN MEDIA-M16
+2 TYPE медиа
+1 RIN 16
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_5.m4a
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M17@ OBJE
+1 FILE audio_6.aac
+2 FORM aac
+3 TYPE audio
+2 TITL Поздравление
+1 REFN MEDIA-M17
+2 TYPE медиа
+1 RIN 17
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_6.aac
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M18@ OBJE
+1 FILE audio_7.opus
+2 FORM opus
+3 TYPE audio
+2 TITL Воспоминания Елены
+1 REFN MEDIA-M18
+2 TYPE медиа
+1 RIN 18
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_7.opus
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M19@ OBJE
+1 FILE audio_8.wma
+2 FORM wma
+3 TYPE audio
+2 TITL Запись с юбилея
+1 REFN MEDIA-M19
+2 TYPE медиа
+1 RIN 19
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_8.wma
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M20@ OBJE
+1 FILE audio_9.aiff
+2 FORM aiff
+3 TYPE audio
+2 TITL Голосовое письмо
+1 REFN MEDIA-M20
+2 TYPE медиа
+1 RIN 20
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE audio_9.aiff
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M21@ OBJE
+1 FILE video_1.mp4
+2 FORM mp4
+3 TYPE video
+2 TITL Свадьба 1970
+1 REFN MEDIA-M21
+2 TYPE медиа
+1 RIN 21
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_1.mp4
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M22@ OBJE
+1 FILE video_2.avi
+2 FORM avi
+3 TYPE video
+2 TITL Домашнее видео 1985
+1 REFN MEDIA-M22
+2 TYPE медиа
+1 RIN 22
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_2.avi
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M23@ OBJE
+1 FILE video_3.webm
+2 FORM webm
+3 TYPE video
+2 TITL Поездка на дачу
+1 REFN MEDIA-M23
+2 TYPE медиа
+1 RIN 23
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_3.webm
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M24@ OBJE
+1 FILE video_4.mov
+2 FORM mov
+3 TYPE video
+2 TITL Выпускной
+1 REFN MEDIA-M24
+2 TYPE медиа
+1 RIN 24
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_4.mov
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M25@ OBJE
+1 FILE video_5.mkv
+2 FORM mkv
+3 TYPE video
+2 TITL Семейная встреча
+1 REFN MEDIA-M25
+2 TYPE медиа
+1 RIN 25
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_5.mkv
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M26@ OBJE
+1 FILE video_7.wmv
+2 FORM wmv
+3 TYPE video
+2 TITL Новый год
+1 REFN MEDIA-M26
+2 TYPE медиа
+1 RIN 26
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_7.wmv
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M27@ OBJE
+1 FILE video_8.flv
+2 FORM flv
+3 TYPE video
+2 TITL Прогулка
+1 REFN MEDIA-M27
+2 TYPE медиа
+1 RIN 27
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_8.flv
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M28@ OBJE
+1 FILE video_10.m4v
+2 FORM m4v
+3 TYPE video
+2 TITL Праздник
+1 REFN MEDIA-M28
+2 TYPE медиа
+1 RIN 28
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE video_10.m4v
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M29@ OBJE
+1 FILE mesta_semi.kml
+2 FORM kml
+3 TYPE map
+2 TITL Места семьи (KML)
+1 REFN MEDIA-M29
+2 TYPE медиа
+1 RIN 29
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE mesta_semi.kml
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M30@ OBJE
+1 FILE mogily.kml
+2 FORM kml
+3 TYPE map
+2 TITL Места захоронений (KML)
+1 REFN MEDIA-M30
+2 TYPE медиа
+1 RIN 30
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE mogily.kml
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M31@ OBJE
+1 FILE arhiv_mest.kmz
+2 FORM kmz
+3 TYPE map
+2 TITL Архив мест (KMZ)
+1 REFN MEDIA-M31
+2 TYPE медиа
+1 RIN 31
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE arhiv_mest.kmz
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M32@ OBJE
+1 FILE marshrut.gpx
+2 FORM gpx
+3 TYPE map
+2 TITL Маршрут Тула — Москва (GPX)
+1 REFN MEDIA-M32
+2 TYPE медиа
+1 RIN 32
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE marshrut.gpx
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M33@ OBJE
+1 FILE metrika_1890.pdf
+2 FORM pdf
+3 TYPE manuscript
+2 TITL Метрическая запись 1890 (PDF)
+1 REFN MEDIA-M33
+2 TYPE медиа
+1 RIN 33
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE metrika_1890.pdf
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M34@ OBJE
+1 FILE vospominaniya.txt
+2 FORM txt
+3 TYPE manuscript
+2 TITL Воспоминания (TXT)
+1 REFN MEDIA-M34
+2 TYPE медиа
+1 RIN 34
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE vospominaniya.txt
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M35@ OBJE
+1 FILE pismo.rtf
+2 FORM rtf
+3 TYPE manuscript
+2 TITL Письмо с фронта (RTF)
+1 REFN MEDIA-M35
+2 TYPE медиа
+1 RIN 35
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE pismo.rtf
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M36@ OBJE
+1 FILE zametki.html
+2 FORM html
+3 TYPE electronic
+2 TITL Заметки (HTML)
+1 REFN MEDIA-M36
+2 TYPE медиа
+1 RIN 36
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE zametki.html
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M37@ OBJE
+1 FILE perepis_1939.csv
+2 FORM csv
+3 TYPE electronic
+2 TITL Перепись 1939 (CSV)
+1 REFN MEDIA-M37
+2 TYPE медиа
+1 RIN 37
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE perepis_1939.csv
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M38@ OBJE
+1 FILE rod.json
+2 FORM json
+3 TYPE electronic
+2 TITL Данные о роде (JSON)
+1 REFN MEDIA-M38
+2 TYPE медиа
+1 RIN 38
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE rod.json
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M39@ OBJE
+1 FILE derevo.xml
+2 FORM xml
+3 TYPE electronic
+2 TITL Дерево (XML)
+1 REFN MEDIA-M39
+2 TYPE медиа
+1 RIN 39
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE derevo.xml
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M40@ OBJE
+1 FILE readme.md
+2 FORM md
+3 TYPE electronic
+2 TITL Описание набора (MD)
+1 REFN MEDIA-M40
+2 TYPE медиа
+1 RIN 40
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE readme.md
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 @M41@ OBJE
+1 FILE dnevnik.docx
+2 FORM docx
+3 TYPE manuscript
+2 TITL Дневник (DOCX)
+1 REFN MEDIA-M41
+2 TYPE медиа
+1 RIN 41
+1 NOTE @NT1@
+1 SOUR @S4@
+2 PAGE dnevnik.docx
+1 CHAN
+2 DATE 27 NOV 2026
+3 TIME 12:00:00
+2 NOTE Обновлено автоматически
+0 TRLR

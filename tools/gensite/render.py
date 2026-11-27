@@ -113,7 +113,7 @@ def _mattrs(r, it, rev, group):
     return ' data-m="1" data-g="%s" data-n="%s" data-t="%s" data-s="%s" data-people="%s" data-faces="%s" data-gps="%s" data-ext="%s" data-p="%s"%s' % (
         E(group), E(it["name"]), it["type"], _size(it["size"]), E(json.dumps(ppl, ensure_ascii=False)), E(json.dumps(faces, ensure_ascii=False)),
         E(",".join(str(x) for x in it["gps"]) if it.get("gps") else ""), E(it["ext"]), E(it["path"]),
-        (' data-map=\"1\"' if KML_MAP and it["ext"] in ("kml", "kmz") else "") + (' data-pdf="%s"' % E(it["pdfd"]) if it.get("pdfd") else ""))
+        (' data-map=\"1\"' if KML_MAP and it["ext"] in ("kml", "kmz", "gpx") else "") + (' data-pdf="%s"' % E(it["pdfd"]) if it.get("pdfd") else ""))
 
 
 def _name_link(r, it, rev, group, main=False, label=None):

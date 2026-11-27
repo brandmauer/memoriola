@@ -68,7 +68,7 @@
   window.GS_MODAL = { open: openModal, close: closeModal, isOpen: function () { return ov.classList.contains('on'); } };
 
   /* ---------- просмотр файлов (фото, видео, аудио, PDF) ---------- */
-  var IMG = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif'], FRAME = ['pdf', 'htm', 'html'], PVX = ['txt', 'log', 'csv', 'tsv', 'json', 'xml', 'md', 'markdown', 'kml', 'kmz', 'doc', 'docx', 'rtf'];
+  var IMG = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif'], FRAME = ['pdf', 'htm', 'html'], PVX = ['txt', 'log', 'csv', 'tsv', 'json', 'xml', 'md', 'markdown', 'kml', 'kmz', 'gpx', 'doc', 'docx', 'rtf'];
   var viewer = null;
   function loadPV(cb) {
     if (window.GS_PREVIEW) return cb();
@@ -83,8 +83,9 @@
       if (d.k === 'md') { node.className = 'pv rt'; node.innerHTML = d.h; }
       else if (d.k === 'kml') {
         node.className = 'pv'; node.appendChild(el('div', 'k', 'Точки · ' + d.p.length));
-        d.p.forEach(function (p) {
-          var b = el('div', 'pm'); b.appendChild(el('div', 'nm', p[0] || 'Без названия'));
+        d.p.forEach(function (p, i) {   // каждая точка ведёт на карту «Места»: видны все точки файла, выбранная открыта
+          var b = el('a', 'pm pml'); b.href = base + 'places.html?kml=' + encodeURIComponent(path) + '&k=' + i;
+          b.appendChild(el('div', 'nm', p[0] || 'Без названия'));
           b.appendChild(el('div', 'mu sm', (p[3] ? p[3] + ' · ' : '') + p[1] + ', ' + p[2]));
           if (p[4]) b.appendChild(el('div', 'pd2', p[4]));
           node.appendChild(b);
@@ -242,8 +243,8 @@
     side.appendChild(el('div', 'mu sm', [it.size, it.group].filter(Boolean).join(' · ')));
     if (it.gps) {
       var gp = el('a', 'ls'), gx = it.gps.split(',');
-      gp.href = 'https://www.openstreetmap.org/?mlat=' + gx[0] + '&mlon=' + gx[1] + '#map=16/' + gx[0] + '/' + gx[1]; gp.target = '_blank'; gp.rel = 'noopener';
-      gp.appendChild(el('div', 'gr', 'GPS: ' + gx[0] + ', ' + gx[1])); side.appendChild(gp);
+      gp.href = base + 'places.html?pt=' + gx[0] + ',' + gx[1] + '&n=' + encodeURIComponent(it.name) + '&f=' + encodeURIComponent(it.path || it.name);   // карта внутри сайта, не внешний сайт
+      gp.appendChild(el('div', 'gr', 'GPS: ' + gx[0] + ', ' + gx[1] + ' · показать на карте')); side.appendChild(gp);
     }
     if (faces.length) {
       side.appendChild(el('div', 'k mv-k', 'Лица на фото'));

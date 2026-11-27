@@ -70,6 +70,27 @@ class Kml(unittest.TestCase):
         self.assertEqual((pts, len(errs)), ([], 1))
 
 
+    def test_gpx(self):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "x.gpx")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="55.75" lon="37.61"><name>Дом</name><ele>150</ele></wpt>'
+                    '<trk><name>Путь</name><trkseg><trkpt lat="55.0" lon="37.0"/><trkpt lat="55.1" lon="37.1"/><trkpt lat="55.2" lon="37.3"/></trkseg></trk>'
+                    '<wpt lat="999" lon="1"><name>Плохая</name></wpt></gpx>')
+        pts, errs = geo.parse_geo(p)
+        self.assertEqual([x["name"] for x in pts], ["Дом", "Путь"])
+        self.assertEqual(len(pts[1]["line"]), 3)
+        self.assertIn("Высота", pts[0]["desc"])
+        self.assertEqual(len(errs), 1)
+
+    def test_kml_line(self):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "x.kml")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write('<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>Дорога</name><LineString><coordinates>37,55,0 37.1,55.1,0</coordinates></LineString></Placemark></Document></kml>')
+        pts, _ = geo.parse_geo(p)
+        self.assertEqual((len(pts), len(pts[0]["line"])), (1, 2))
+
     def test_ambiguous_point_not_guessed(self):
         m = load("0 @I1@ INDI\n1 NAME А /Б/\n1 BIRT\n2 PLAC Заря\n0 TRLR\n")
         pts = [{"name": "Заря", "lat": 1, "lon": 1, "folder": "", "desc": ""}, {"name": "заря", "lat": 2, "lon": 2, "folder": "", "desc": ""}]

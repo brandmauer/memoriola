@@ -207,6 +207,12 @@ def snippets(items, media_dir):
             if s:
                 out[it["path"]] = s
             continue
+        if it["ext"] in ("kml", "kmz", "gpx"):          # миниатюра: названия точек
+            pts, _ = geo.parse_geo(os.path.join(media_dir, *it["path"].split("/")))
+            s = "\n".join("\u2022 " + (p.get("name") or "Без названия") for p in pts[:40])[:2600]
+            if s:
+                out[it["path"]] = s
+            continue
         if it["ext"] not in TEXT_EXT or it["size"] > 4000000:
             continue
         try:
@@ -232,14 +238,14 @@ def build_previews(items, media_dir):
     out, total = {}, 0
     for k, it in enumerate(items, 1):
         ext, full = it["ext"], os.path.join(media_dir, *it["path"].split("/"))
-        if ext in ("kml", "kmz") or ext in docconv.EXTS:
+        if ext in ("kml", "kmz", "gpx") or ext in docconv.EXTS:
             note("предпросмотр: %s" % it["path"])
-        if ext in ("kml", "kmz"):
-            pts, _ = geo.parse_kml(full)
+        if ext in ("kml", "kmz", "gpx"):
+            pts, _ = geo.parse_geo(full)
             rows = []
             for p in pts[:300]:
                 d = re.sub(r"<[^>]+>", "", re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", p.get("desc") or ""))
-                rows.append([p.get("name") or "", round(p["lat"], 6), round(p["lon"], 6), p.get("folder") or "", _h.unescape(d).strip()[:600]])
+                rows.append([p.get("name") or "", round(p["lat"], 6), round(p["lon"], 6), p.get("folder") or "", _h.unescape(d).strip()[:600], p.get("line") or []])
             out[it["path"]] = {"k": "kml", "p": rows}
         elif ext in docconv.EXTS and it["size"] <= DOC_LIMIT and total < 8000000:      # DOC, DOCX, RTF -> Markdown -> HTML для окна просмотра
             md = docconv.to_md(full)
@@ -413,7 +419,7 @@ def main(argv=None):
     ap.add_argument("--config", help="config.ini")
     ap.add_argument("--project", help="папка проекта (CSV и config.ini); по умолчанию папка config.ini или ./project")
     ap.add_argument("--media", help="папка media (нужна модулям медиа)")
-    ap.add_argument("--kml", action="append", default=[], help="файл KML/KMZ с метками мест (можно несколько раз)")
+    ap.add_argument("--kml", action="append", default=[], help="файл KML, KMZ или GPX с метками мест (можно несколько раз)")
     ap.add_argument("--clean", action="store_true", help="очистить папку результата (только если её создала эта программа)")
     ap.add_argument("--check", action="store_true", help="только прочитать файл и показать сводку, сайт не создавать")
     ap.add_argument("--open", action="store_true", help="открыть сайт в браузере после сборки")
@@ -526,23 +532,23 @@ def main(argv=None):
                 len(names), sum(1 for n in names if n["status"] == "подтверждено" or n["pid"]), len(faces.queue_rows(m, names))))
         if any(i["type"] in render.VISUAL for i in items):
             render.enable_media_nav()
-    step("Карта: координаты мест, KML/KMZ")
+    step("Карта: координаты мест, KML, KMZ, GPX")
     project = a.project or (os.path.dirname(os.path.abspath(a.config)) if a.config else (os.path.join(ROOT, "project") if os.path.isdir(os.path.join(ROOT, "project")) else None))
     # карта: координаты из GEDCOM, затем KML/KMZ (в project и рядом с программой) и places_map.csv
     kml_files = list(a.kml)
     for d in dict.fromkeys(x for x in (project, ROOT) if x):
         if os.path.isdir(d):
-            kml_files += [os.path.join(d, fn) for fn in sorted(os.listdir(d)) if fn.lower().endswith((".kml", ".kmz"))]
+            kml_files += [os.path.join(d, fn) for fn in sorted(os.listdir(d)) if fn.lower().endswith((".kml", ".kmz", ".gpx"))]
     points = []
     for kf in dict.fromkeys(os.path.abspath(x) for x in kml_files):
-        pts, kerr = geo.parse_kml(kf)
+        pts, kerr = geo.parse_geo(kf)
         points += pts
         problems += kerr
     overrides = geo.read_overrides(os.path.join(project, "places_map.csv") if project else "")
     matched, ambiguous, left = geo.assign(m, points, overrides)
     problems += ["место «%s»: в KML несколько меток с таким названием (%d), задайте соответствие в places_map.csv" % x for x in ambiguous]
     has_map = any(pl.lat is not None and pl.lon is not None for pl in m.places.values())
-    has_map = has_map or any(i["ext"] in ("kml", "kmz") for i in (items or []))   # KML/KMZ из источников открываются на карте
+    has_map = has_map or any(i["ext"] in ("kml", "kmz", "gpx") or i.get("gps") for i in (items or []))   # KML, KMZ, GPX и фото с GPS открываются на карте внутри сайта
     render.KML_MAP = has_map
     if points or has_map:
         print("Карта: мест с координатами %d из %d (из KML сопоставлено %d, точек в KML %d)" % (

@@ -19,6 +19,7 @@ VIDEO = {"mp4", "webm", "mov", "avi", "mkv", "m4v", "mpg", "mpeg", "3gp", "3g2",
 DOC = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf", "odt", "ods", "djvu", "epub", "html", "htm",
        "md", "markdown", "csv", "tsv", "json", "xml", "kml", "kmz", "gpx", "log"}
 SKIP_NAMES = {"thumbs.db", "desktop.ini", ".ds_store", ".picasa.ini", "picasa.ini"}
+SKIP_DIRS = {"temp"}          # папки Temp и temp (любой регистр) при сканировании пропускаются
 SKIP_EXT = {"xmp", "ini", "db", "tmp", "bak", "lnk"}
 TYPE_LABEL = {"photo": "Фото", "video": "Видео", "audio": "Аудио", "doc": "Документы", "other": "Прочее"}
 
@@ -42,7 +43,10 @@ def scan(root, problems=None):
     """Список файлов папки media (путь с «/», тип, размер, коллекция = папка верхнего уровня)."""
     items = []
     for dp, dn, fs in os.walk(root):
-        dn[:] = sorted(d for d in dn if not d.startswith("."))
+        for d in dn:
+            if d.casefold() in SKIP_DIRS:
+                log("пропускаю папку %s" % os.path.join(dp, d))
+        dn[:] = sorted(d for d in dn if not d.startswith(".") and d.casefold() not in SKIP_DIRS)
         for fn in sorted(fs):
             ext = fn.rsplit(".", 1)[-1].lower() if "." in fn else ""
             if fn.startswith(".") or fn.lower() in SKIP_NAMES or ext in SKIP_EXT:

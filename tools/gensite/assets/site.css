@@ -500,3 +500,16 @@ body[data-theme=graphite]{color-scheme:dark}
 .gb .sp[hidden]{display:none}
 .gb .sp a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.gb{grid-template-columns:1fr}}
+
+/* ---- этап 29: «Начать с» — у фото своя ширина, блок по содержимому, колонка с именем не схлопывается ---- */
+.sti>div,.stp>div{min-width:0;overflow-wrap:normal;word-break:normal}
+.sti .nm2,.stp .nm2{overflow-wrap:break-word}
+@media(min-width:901px){
+.hero .sti{flex:none;width:max-content;max-width:50%}
+.hero .sti .sil{width:clamp(110px,9vw,150px);height:auto;min-height:108px;aspect-ratio:auto;align-self:stretch;flex:none;object-fit:cover}
+.hero .sti>div{min-width:10em}
+}
+
+/* ---- этап 31: точки KML, KMZ, GPX ведут на карту «Места» ---- */
+#mp svg.kl{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+a.pml{display:block;color:inherit}a.pml:hover{background:var(--hv);color:var(--tx)}

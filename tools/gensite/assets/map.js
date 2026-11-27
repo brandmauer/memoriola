@@ -82,6 +82,12 @@
     }
     mp.appendChild(frag);
     var m = '';
+    var ln = '';   // линии треков, маршрутов и контуров из KML/GPX
+    KP.forEach(function (k) {
+      if (!k.line || k.line.length < 2) return;
+      ln += '<path d="M' + k.line.map(function (r) { var q = wp(r[0], r[1], z); return Math.round(q[0] - x0) + ' ' + Math.round(q[1] - y0); }).join('L') + '"/>';
+    });
+    if (ln) m += '<svg class="kl" width="' + W + '" height="' + H + '" style="stroke:' + KC + '">' + ln + '</svg>';
     PL.forEach(function (p, i) {
       if (ST.hide[p.cat]) return;
       var q = wp(p.lat, p.lon, z);
@@ -107,7 +113,8 @@
   }
   function fit(onlyK) {
     var P = PL.filter(function (p) { return !ST.hide[p.cat]; }); if (!P.length) P = PL;
-    P = onlyK === true ? KP.slice() : P.concat(KP); if (!P.length) return;
+    var KL = []; KP.forEach(function (k) { (k.line || []).forEach(function (r) { KL.push({ lat: r[0], lon: r[1] }); }); });
+    P = onlyK === true ? KP.concat(KL) : P.concat(KP, KL); if (!P.length) return;
     var la = P.map(function (p) { return p.lat; }), lo = P.map(function (p) { return p.lon; });
     var a = Math.min.apply(0, la), b = Math.max.apply(0, la), c = Math.min.apply(0, lo), d = Math.max.apply(0, lo);
     V.lat = (a + b) / 2; V.lon = (c + d) / 2;
@@ -249,11 +256,20 @@
     function use() {
       var d = (window.GS_PREVIEW || {})[path]; KN = path.split('/').pop();
       if (!d || d.k !== 'kml') { note = 'Не удалось прочитать ' + KN + '. '; render(); return; }
-      KP = d.p.map(function (r) { return { name: r[0], lat: r[1], lon: r[2], folder: r[3], desc: r[4] }; });
-      V.ks = null; ui(); fit(true); render();
+      KP = d.p.map(function (r) { return { name: r[0], lat: r[1], lon: r[2], folder: r[3], desc: r[4], line: r[5] || null }; });
+      var mk = /[?&]k=(\d+)/.exec(location.search || ''); V.ks = mk && KP[+mk[1]] ? +mk[1] : null;   // ?k=N: открыта точка N, видны все точки файла
+      ui(); fit(true); render();
     }
     if (window.GS_PREVIEW) return use();
     var s = document.createElement('script'); s.src = 'data/previews.js'; s.onload = use; s.onerror = function () { window.GS_PREVIEW = {}; use(); }; document.head.appendChild(s);
+  })();
+  (function () {   // ?pt=широта,долгота&n=название&f=файл: одна точка (например, GPS из фото) на встроенной карте
+    var m = /[?&]pt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search || ''); if (!m) return;
+    var nm = /[?&]n=([^&]*)/.exec(location.search || ''), fl = /[?&]f=([^&]*)/.exec(location.search || ''), dec = function (x) { try { return decodeURIComponent(x[1]); } catch (e) { return ''; } };
+    var la = +m[1], lo = +m[2]; if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return;
+    KN = fl ? dec(fl).split('/').pop() : 'Координаты';
+    KP = [{ name: nm ? dec(nm) : 'Точка', lat: la, lon: lo, folder: 'GPS', desc: '', line: null }];
+    V.ks = 0; ui(); fit(true); V.z = Math.max(V.z, Math.min(14, ST.off ? 7 : TL[curTile()][2])); V.lat = la; V.lon = lo; render();
   })();
   var h = (location.hash || '').slice(1);
   PL.forEach(function (p, i) { if (p.id === h) { V.sel = i; V.lat = p.lat; V.lon = p.lon; V.z = Math.max(V.z, 9); } });

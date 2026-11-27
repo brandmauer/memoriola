@@ -3,6 +3,8 @@ import csv
 import io
 import json
 import os
+import functools
+import math
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -40,6 +42,24 @@ def _coords(text):
         except (IndexError, ValueError):
             continue
     return pts
+
+
+def _simplify(pts, n=250):
+    """Линия для карты: не больше n точек (равномерно, первая и последняя сохраняются), координаты до 5 знаков (около 1 м)."""
+    pts = [(round(a, 5), round(b, 5)) for a, b in pts]
+    if len(pts) > n:
+        step = (len(pts) - 1) / (n - 1)
+        pts = [pts[int(round(i * step))] for i in range(n)]
+    return [[a, b] for a, b in pts]
+
+
+def _km(pts):
+    t = 0.0
+    for (a1, o1), (a2, o2) in zip(pts, pts[1:]):
+        p1, p2 = math.radians(a1), math.radians(a2)
+        h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(o2 - o1) / 2) ** 2
+        t += 12742 * math.asin(min(1, math.sqrt(h)))
+    return t
 
 
 def parse_kml(path):
@@ -80,10 +100,84 @@ def parse_kml(path):
                 if abs(lat) > 90 or abs(lon) > 180:
                     errors.append("%s: неверные координаты у «%s»" % (os.path.basename(path), name))
                     continue
-                points.append({"name": name, "lat": round(lat, 6), "lon": round(lon, 6), "folder": folder, "desc": desc})
+                pt = {"name": name, "lat": round(lat, 6), "lon": round(lon, 6), "folder": folder, "desc": desc}
+                if len(cs) > 1:                                  # линия или контур: рисуется на карте
+                    pt["line"] = _simplify(cs)
+                points.append(pt)
 
     walk(root, "")
     return points, errors
+
+
+def parse_gpx(path):
+    """GPX -> (точки [{name, lat, lon, folder, desc, line?}], ошибки). Путевые точки (wpt) как есть; треки (trk) и маршруты (rte):
+    точка в начале, вся линия рисуется на карте, в описании длина и число точек."""
+    points, errors = [], []
+    base = os.path.basename(path)
+    try:
+        with open(path, "rb") as f:
+            root = ET.fromstring(f.read())
+    except (OSError, ET.ParseError) as e:
+        return [], ["%s: не прочитан (%s)" % (base, e)]
+
+    def txt(el, *names):
+        for c in el:
+            if _tag(c) in names and c.text and c.text.strip():
+                return c.text.strip()
+        return ""
+
+    def ll(el):
+        try:
+            a, o = float(el.get("lat")), float(el.get("lon"))
+        except (TypeError, ValueError):
+            return None
+        return (a, o) if abs(a) <= 90 and abs(o) <= 180 else None
+
+    for el in root:
+        t = _tag(el)
+        if t == "wpt":
+            c = ll(el)
+            if not c:
+                errors.append("%s: путевая точка без верных координат (%s)" % (base, txt(el, "name") or "без имени"))
+                continue
+            desc = [x for x in (txt(el, "desc"), txt(el, "cmt")) if x]
+            if txt(el, "ele"):
+                desc.append("Высота: %s м" % txt(el, "ele"))
+            if txt(el, "time"):
+                desc.append(txt(el, "time"))
+            points.append({"name": txt(el, "name") or "Без названия", "lat": round(c[0], 6), "lon": round(c[1], 6), "folder": "Путевые точки", "desc": "\n".join(desc)})
+        elif t in ("trk", "rte"):
+            cs = []
+            for node in el.iter():
+                if _tag(node) in ("trkpt", "rtept"):
+                    c = ll(node)
+                    if c:
+                        cs.append(c)
+            if not cs:
+                errors.append("%s: %s без точек (%s)" % (base, "трек" if t == "trk" else "маршрут", txt(el, "name") or "без имени"))
+                continue
+            nm = txt(el, "name") or ("Трек" if t == "trk" else "Маршрут")
+            desc = [x for x in (txt(el, "desc"), txt(el, "cmt")) if x] + ["Длина около %.1f км, точек: %d" % (_km(cs), len(cs))]
+            pt = {"name": nm, "lat": round(cs[0][0], 6), "lon": round(cs[0][1], 6), "folder": "Треки" if t == "trk" else "Маршруты", "desc": "\n".join(desc)}
+            if len(cs) > 1:
+                pt["line"] = _simplify(cs)
+            points.append(pt)
+    return points, errors
+
+
+@functools.lru_cache(maxsize=64)
+def _parse_geo_cached(path, mtime):
+    return parse_gpx(path) if path.lower().endswith(".gpx") else parse_kml(path)
+
+
+def parse_geo(path):
+    """KML, KMZ или GPX -> (точки, ошибки). Результат кэшируется, один файл читается один раз за сборку."""
+    try:
+        mt = os.stat(path).st_mtime
+    except OSError:
+        mt = 0
+    pts, errs = _parse_geo_cached(path, mt)
+    return [dict(p) for p in pts], list(errs)
 
 
 def read_overrides(path):

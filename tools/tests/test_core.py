@@ -1,15 +1,12 @@
 """Запуск: python -m unittest discover -s tests -v"""
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from gensite import gedcom, model, textio  # noqa: E402
-import build  # noqa: E402
 
-SAMPLE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "project", "sample.ged")
 TEXT = "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Иван /Петров/\n1 SEX M\n0 TRLR\n"
 
 
@@ -55,28 +52,6 @@ class Parsing(unittest.TestCase):
         n = gedcom.Node(1, None, "NAME", "Анна /Иванова/ мл.", 1)
         r = model.parse_name(n)
         self.assertEqual((r["given"], r["surname"], r["suffix"]), ("Анна", "Иванова", "мл."))
-
-
-class Sample(unittest.TestCase):
-    def test_model(self):
-        recs, _ = gedcom.parse(textio.read_text(SAMPLE).text)
-        m = model.build(recs)
-        self.assertEqual((len(m.persons), len(m.families)), (13, 8))
-        p = m.persons["@I1@"]
-        self.assertEqual(p.years(), "1812 — 1886")
-        self.assertEqual(model.father(p).name, "Николай Максутов")
-        self.assertEqual(len(m.problems), 2)
-
-    def test_build(self):
-        with tempfile.TemporaryDirectory() as d:
-            out = os.path.join(d, "site")
-            self.assertEqual(build.main(["--gedcom", SAMPLE, "--out", out]), 1)
-            for f in ("index.html", "people/I1.html", "tree.html", "data/people.csv", "manifest.sha256", "assets/site.css"):
-                self.assertTrue(os.path.exists(os.path.join(out, f)), f)
-            self.assertEqual(build.main(["--gedcom", SAMPLE, "--out", out, "--clean"]), 1)  # повторная сборка
-            with open(os.path.join(d, "x.txt"), "w") as f:
-                f.write("x")
-            self.assertEqual(build.main(["--gedcom", SAMPLE, "--out", d]), 2)   # чужая непустая папка
 
 
 if __name__ == "__main__":

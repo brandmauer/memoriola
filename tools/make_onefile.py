@@ -12,7 +12,7 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "tools", "gensite")
-ORDER = ["textio", "gedcom", "richtext", "xmp", "model", "media", "faces", "geo", "render", "plugins"]
+ORDER = ["textio", "gedcom", "richtext", "docconv", "xmp", "model", "media", "faces", "geo", "render", "plugins"]
 
 
 def rd(path):
@@ -22,7 +22,7 @@ def rd(path):
 
 def main():
     data = {"init": rd(os.path.join(PKG, "__init__.py")), "build": rd(os.path.join(ROOT, "tools", "build.py")),
-            "src": {n: rd(os.path.join(PKG, n + ".py")) for n in ORDER}, "assets": {}}
+            "src": {n: rd(os.path.join(PKG, n + ".py")) for n in ORDER}, "assets": {}, "getassets": rd(os.path.join(ROOT, "tools", "get_assets.py"))}
     base = os.path.join(PKG, "assets")
     for dp, dn, fs in os.walk(base):
         dn[:] = [d for d in dn if d not in ("fonts", "icons", "pdfjs", "__pycache__")]
@@ -64,7 +64,7 @@ for _n in %r:
     setattr(_pkg, _n, _m)
     exec(compile(D["src"][_n], "gensite/%%s.py" %% _n, "exec"), _m.__dict__)
 _g = {"__name__": "__main__", "__file__": os.path.abspath(__file__),
-      "EMBEDDED_ASSETS": {k: base64.b64decode(v) for k, v in D["assets"].items()}}
+      "EMBEDDED_ASSETS": {k: base64.b64decode(v) for k, v in D["assets"].items()}, "GET_ASSETS_SRC": D["getassets"]}
 exec(compile(D["build"], "build.py", "exec"), _g)
 ''' % (chunks, ORDER)
     out = os.path.join(ROOT, "gensite_onefile.py")

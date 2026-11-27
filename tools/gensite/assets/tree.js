@@ -24,10 +24,18 @@
 
   box.textContent = '';
   var bar = el('div', 'tbar'), tview = el('div', 'tview'), canvas = el('div', 'tcanvas'), panel = el('aside', 'tpanel');
-  var lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lines.setAttribute('class', 'tlines');
-  var rings = el('div', 'tring'); canvas.appendChild(lines); canvas.appendChild(rings); tview.appendChild(canvas); box.appendChild(tview); box.appendChild(bar); box.appendChild(panel);
+  var lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lines.setAttribute('class', 'tlines'); lines.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none';
+  var olay = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); olay.setAttribute('class', 'tolines'); olay.style.cssText = lines.style.cssText;
+  var oBox = document.createElementNS('http://www.w3.org/2000/svg', 'path'), oRing = document.createElementNS('http://www.w3.org/2000/svg', 'path'); oRing.setAttribute('class', 'orn'); olay.appendChild(oBox); olay.appendChild(oRing);
+  var rings = el('div', 'tring'); canvas.appendChild(rings);
+  var fills = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); fills.setAttribute('class', 'tfills');   // заливка блоков: те же координаты, что у обводки
+  var fM = document.createElementNS('http://www.w3.org/2000/svg', 'path'), fF = document.createElementNS('http://www.w3.org/2000/svg', 'path'), fU = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  fM.setAttribute('class', 'fm'); fF.setAttribute('class', 'ff2'); fU.setAttribute('class', 'fu'); fills.appendChild(fU); fills.appendChild(fM); fills.appendChild(fF);
+  tview.appendChild(lines); tview.appendChild(fills); tview.appendChild(canvas); tview.appendChild(olay); box.appendChild(tview); box.appendChild(bar); box.appendChild(panel);
 
-  var root = null, sel = null, hov = null, view = { x: 0, y: 0, k: 1 }, moved = false, cards = [];
+  var root = null, sel = null, hov = null, view = { x: 0, y: 0, k: 1 }, moved = false, cards = [], menuOpen = false, wasMob = null, lastW = 0, pendFit = false, pendT = 0;
+  var MQ = window.matchMedia ? window.matchMedia('(max-width:900px)') : null;
+  function mob() { return !!(MQ && MQ.matches); }
 
   /* ---------- данные дерева ---------- */
   function chosenFam(id) {
@@ -76,23 +84,59 @@
     return r;
   }
   function mark(id, on) { Array.prototype.forEach.call(canvas.querySelectorAll('.tr[data-id="' + id + '"]'), function (r) { r.classList.toggle('hl', on); }); hov = on ? id : null; drawRings(); }
-  /* обводка рисуется отдельным слоем поверх всех карточек, с закруглёнными углами */
-  function ringsFor(id, cls) {
-    if (!id) return;
-    Array.prototype.forEach.call(canvas.querySelectorAll('.tr[data-id="' + id + '"]'), function (r) {
-      var c = r.parentNode, g = el('div', 'rg ' + cls);
-      g.style.left = (parseFloat(c.style.left) + r.offsetLeft - 2) + 'px'; g.style.top = (parseFloat(c.style.top) + r.offsetTop - 2) + 'px';
-      g.style.width = (r.offsetWidth + 4) + 'px'; g.style.height = (r.offsetHeight + 4) + 'px'; rings.appendChild(g);
-    });
+  /* обводка карточек и выделение рисуются отдельным слоем вне масштаба: линия всегда 1 px (выделение 2 px) и точно по краю блока */
+  var RG = [], CARDS = [];
+  function rr(x, y, w, h, r) {
+    return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) +
+           'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z';
   }
-  function drawRings() { rings.textContent = ''; if (hov && hov !== sel) ringsFor(hov, 'hv'); else ringsFor(sel, 'sl'); }
-  function path(x1, y1, x2, y2) {
-    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), xm = (x1 + x2) / 2;
-    p.setAttribute('d', 'M' + x1 + ' ' + y1 + 'H' + xm + 'V' + y2 + 'H' + x2); lines.appendChild(p);
+  function rrs(x, y, w, h, t, b) {      // прямоугольник со скруглением только сверху (t) и снизу (b)
+    return 'M' + (x + t) + ' ' + y + 'H' + (x + w - t) + (t ? 'A' + t + ' ' + t + ' 0 0 1 ' + (x + w) + ' ' + (y + t) : '') + 'V' + (y + h - b) +
+           (b ? 'A' + b + ' ' + b + ' 0 0 1 ' + (x + w - b) + ' ' + (y + h) : '') + 'H' + (x + b) + (b ? 'A' + b + ' ' + b + ' 0 0 1 ' + x + ' ' + (y + h - b) : '') +
+           'V' + (y + t) + (t ? 'A' + t + ' ' + t + ' 0 0 1 ' + (x + t) + ' ' + y : '') + 'Z';
+  }
+  function drawOutlines(s) {
+    var q = Math.round, d = '', g = '', fm = '', ff = '', fu = '';
+    CARDS.forEach(function (c) {
+      var x = q(c.x * s.k + s.x) + 0.5, y = q(c.y * s.k + s.y) + 0.5, w = q(c.w * s.k), h = q(c.h * s.k), r = Math.max(0, Math.min(6 * s.k, w / 2, h / 2));
+      d += rr(x, y, w, h, r);
+      for (var i = 1; i < c.n; i++) { var yy = q((c.y + i * RH) * s.k + s.y) + 0.5; d += 'M' + x + ' ' + yy + 'H' + (x + w); }
+      for (var j = 0; j < c.n; j++) {      // заливка строк по тем же пиксельным границам, что и обводка
+        var y0 = j ? q((c.y + j * RH) * s.k + s.y) + 0.5 : y, y1 = j < c.n - 1 ? q((c.y + (j + 1) * RH) * s.k + s.y) + 0.5 : y + h;
+        var pth = rrs(x, y0, w, y1 - y0, j ? 0 : Math.min(r, (y1 - y0) / 2), j < c.n - 1 ? 0 : Math.min(r, (y1 - y0) / 2));
+        if (c.s[j] === 'm') fm += pth; else if (c.s[j] === 'f') ff += pth; else fu += pth;
+      }
+    });
+    fM.setAttribute('d', fm); fF.setAttribute('d', ff); fU.setAttribute('d', fu);
+    RG.forEach(function (c) {
+      var x = q(c.x * s.k + s.x) + 1, y = q(c.y * s.k + s.y) + 1, w = q(c.w * s.k) - 2, h = q(c.h * s.k) - 2;
+      g += rr(x, y, w, h, Math.max(0, Math.min(6 * s.k, w / 2, h / 2)));
+    });
+    oBox.setAttribute('d', d); oRing.setAttribute('d', g);
+  }
+  function drawRings() {
+    var id = hov && hov !== sel ? hov : sel; RG = [];
+    if (id) Array.prototype.forEach.call(canvas.querySelectorAll('.tr[data-id="' + id + '"]'), function (r) {
+      var c = r.parentNode; RG.push({ x: parseFloat(c.style.left) + r.offsetLeft, y: parseFloat(c.style.top) + r.offsetTop, w: r.offsetWidth, h: r.offsetHeight });
+    });
+    drawOutlines(shown);
+  }
+  var SEG = [];
+  function path(x1, y1, x2, y2) { SEG.push([x1, y1, x2, y2]); }
+  /* линии рисуются вне масштабируемого слоя: координаты пересчитываются вручную, поэтому толщина всегда ровно 1 px */
+  var pathEls = [];
+  function drawLines(s) {
+    while (pathEls.length < SEG.length) { var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); lines.appendChild(p); pathEls.push(p); }
+    while (pathEls.length > SEG.length) lines.removeChild(pathEls.pop());
+    var q = function (v) { return Math.round(v) + 0.5; };
+    SEG.forEach(function (g, i) {
+      var X1 = q(g[0] * s.k + s.x), Y1 = q(g[1] * s.k + s.y), X2 = q(g[2] * s.k + s.x), Y2 = q(g[3] * s.k + s.y), XM = q((X1 + X2) / 2);
+      pathEls[i].setAttribute('d', 'M' + X1 + ' ' + Y1 + 'H' + XM + 'V' + Y2 + 'H' + X2);
+    });
   }
   function build() {
     Array.prototype.slice.call(canvas.querySelectorAll('.tc')).forEach(function (c) { canvas.removeChild(c); });
-    lines.textContent = ''; cards = [];
+    SEG = []; cards = []; CARDS = [];
     var rc = cardFor(root, chosenFam(root)), anc = ST.mode !== 'desc' ? buildAnc(rc, 0) : null, desc = ST.mode !== 'anc' ? buildDesc(rc, 0) : null;
     var all = [], seen = {};
     if (anc) { layout(anc).forEach(function (n) { all.push(n); }); }
@@ -102,18 +146,26 @@
       if (!n.noCard) {
       var d = el('div', 'tc'); d.style.left = n.px + 'px'; d.style.top = n.py + 'px'; d.style.width = CW + 'px'; d.style.height = ch(n) + 'px';
       n.c.m.forEach(function (id) { var r = rowEl(id); if (n.dir === 1 && n.d > 0 && seen[id] > 1) r.classList.add('dup'); if (id === sel) r.classList.add('sel'); d.appendChild(r); });
-      canvas.appendChild(d); cards.push(d);
+      canvas.appendChild(d); cards.push(d); CARDS.push({ x: n.px, y: n.py, w: CW, h: ch(n), n: n.c.m.length, s: n.c.m.map(function (id) { return P[id] ? P[id][1] : ''; }) });
       }
       n.kids.forEach(function (k) {
         if (n.dir === 1) path(n.px + CW, n.py + (k.from || 0) * RH + RH / 2, k.px, k.pcy);
         else path(n.px, n.pcy, k.px + CW, k.pcy);
       });
     });
-    drawRings();
+    drawLines(shown); drawRings();
   }
-  function apply(anim) {
-    canvas.classList.toggle('anim', !!anim);
-    canvas.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+  var shown = { x: 0, y: 0, k: 1 }, raf = 0;
+  function paint() { canvas.style.transform = 'translate(' + shown.x + 'px,' + shown.y + 'px) scale(' + shown.k + ')'; drawLines(shown); drawOutlines(shown); }
+  function apply(anim) {      // анимация перехода своя: линии и карточки двигаются синхронно
+    cancelAnimationFrame(raf);
+    if (!anim) { shown = { x: view.x, y: view.y, k: view.k }; paint(); return; }
+    var from = { x: shown.x, y: shown.y, k: shown.k }, to = { x: view.x, y: view.y, k: view.k }, t0 = 0;
+    (function step(ts) {
+      if (!t0) t0 = ts; var u = Math.min(1, (ts - t0) / 280), e = u * (2 - u);
+      shown = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, k: from.k + (to.k - from.k) * e }; paint();
+      if (u < 1) raf = requestAnimationFrame(step);
+    })(performance.now());
   }
   function fit() {
     var W = tview.clientWidth, H = tview.clientHeight, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -138,12 +190,13 @@
   }
 
   /* ---------- выбор человека и панель ---------- */
-  function select(id) {
+  function select(id, open) {
     sel = id;
     Array.prototype.forEach.call(canvas.querySelectorAll('.tr'), function (r) { r.classList.toggle('sel', r.getAttribute('data-id') === id); });
     drawRings(); showPanel(id);
+    if (mob()) panel.classList.toggle('on', !!open);
   }
-  function go(id) { select(id); if (!reveal(id)) recenter(id); }
+  function go(id) { select(id, true); if (!reveal(id)) recenter(id); }
   function recenter(id) { if (!P[id]) return; if (location.hash.slice(1) === id) { root = id; build(); select(id); fit(); } else location.hash = id; }
   function link(id, sub) {
     var a = P[id]; if (!a) return null;
@@ -154,6 +207,7 @@
   }
   function showPanel(id) {
     var a = P[id]; panel.textContent = ''; if (!a) return;
+    var xb = el('button', 'x', '\u00d7'); xb.type = 'button'; xb.setAttribute('aria-label', 'Закрыть'); xb.onclick = function () { panel.classList.remove('on'); }; panel.appendChild(xb);
     var top = el('div', 'row'), im = av(a, 's96'), tt = el('div'), href = 'people/' + id + '.html', pa = el('a', 'tp-a'), nh = el('h2', 'tp-n'), na = el('a', null, a[0]);
     pa.href = href; pa.title = 'Открыть страницу: ' + a[0]; pa.appendChild(im); im = pa;
     na.href = href; na.title = 'Открыть страницу'; nh.appendChild(na);
@@ -169,7 +223,7 @@
       f[2].forEach(function (c) { var l2 = link(c, years(P[c])); if (l2) { l2.style.marginLeft = '16px'; panel.appendChild(l2); } });
     });
     var bar2 = el('div', 'tp-bar'), b1 = el('button', 'bt o', 'Сделать центром'), b2 = el('a', 'bt', 'Открыть страницу');
-    b1.onclick = function () { recenter(id); }; b2.href = 'people/' + id + '.html'; bar2.appendChild(b1); bar2.appendChild(b2); panel.appendChild(bar2);
+    b1.onclick = function () { panel.classList.remove('on'); recenter(id); }; b2.href = 'people/' + id + '.html'; bar2.appendChild(b1); bar2.appendChild(b2); panel.appendChild(bar2);
   }
 
   /* ---------- панель инструментов ---------- */
@@ -196,16 +250,35 @@
       });
     });
     g4.appendChild(q); g4.appendChild(res);
-    bar.appendChild(g1); bar.appendChild(g2); bar.appendChild(g3); bar.appendChild(g4);
+    if (mob()) {
+      g3.removeChild(g3.lastChild);   // кнопка «Сведения» не нужна: окно открывается тапом по человеку
+      var tg = el('button', 'ch tmt' + (menuOpen ? ' on' : ''), '\u2630'); tg.type = 'button'; tg.setAttribute('aria-label', 'Управление'); tg.title = 'Управление'; tg.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+      tg.onclick = function () { menuOpen = !menuOpen; buildBar(); };
+      var mn = el('div', 'tmenu'); mn.hidden = !menuOpen;
+      mn.appendChild(g1); mn.appendChild(g2); mn.appendChild(g3); if (!por()) mn.appendChild(g4);   // в портретном режиме поиск людей: верхняя кнопка «Поиск»
+      var w = el('div', 'tg1 tw'); w.appendChild(tg); bar.appendChild(w); bar.appendChild(mn);
+    } else { bar.appendChild(g1); bar.appendChild(g2); bar.appendChild(g3); bar.appendChild(g4); }
   }
+  function por() { return !!(window.matchMedia && window.matchMedia('(max-width:900px) and (orientation:portrait)').matches); }
   function toggleFs() {
     var on = document.fullscreenElement === box || box.classList.contains('fs');
     if (on) { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); box.classList.remove('fs'); }
     else if (box.requestFullscreen) { box.requestFullscreen().catch(function () { box.classList.add('fs'); }); }
     else box.classList.add('fs');
-    setTimeout(fit, 250);
+    refit();
   }
-  document.addEventListener('fullscreenchange', function () { setTimeout(fit, 150); });
+  /* после входа в полноэкранный режим и выхода из него размер области меняется не сразу: ждём реального изменения размера */
+  function refit() {
+    pendFit = true; clearTimeout(pendT);
+    pendT = setTimeout(function () { if (pendFit) { pendFit = false; fit(); } }, 700);
+  }
+  function sized() { lastW = tview.clientWidth; }
+  if (window.ResizeObserver) new ResizeObserver(function () {
+    if (!pendFit) return;
+    clearTimeout(pendT); pendT = setTimeout(function () { pendFit = false; fit(); sized(); }, 120);
+  }).observe(tview);
+  document.addEventListener('fullscreenchange', refit);
+  document.addEventListener('webkitfullscreenchange', refit);
 
   /* ---------- перетаскивание, масштаб, клавиши ---------- */
   var ptrs = {}, drag = null, pinch = null;
@@ -234,7 +307,7 @@
   }, { passive: false });
   document.addEventListener('keydown', function (e) {
     if (/input|textarea/i.test(document.activeElement.tagName)) return;
-    if (e.key === 'Escape') box.classList.remove('fs');
+    if (e.key === 'Escape' && box.classList.contains('fs')) { box.classList.remove('fs'); refit(); }
     var W = tview.clientWidth, H = tview.clientHeight;
     if (e.key === '+' || e.key === '=') zoomAt(W / 2, H / 2, view.k * 1.2);
     else if (e.key === '-') zoomAt(W / 2, H / 2, view.k / 1.2);
@@ -242,14 +315,18 @@
     else if (e.key === 'ArrowLeft') { view.x += 80; apply(true); } else if (e.key === 'ArrowRight') { view.x -= 80; apply(true); }
     else if (e.key === 'ArrowUp') { view.y += 80; apply(true); } else if (e.key === 'ArrowDown') { view.y -= 80; apply(true); }
   });
-  window.addEventListener('resize', fit);
+  /* высота меняется при скрытии адресной строки: масштаб сбрасываем только при смене ширины (поворот, окно) */
+  window.addEventListener('resize', function () {
+    var m = mob(); if (m !== wasMob) { wasMob = m; menuOpen = false; panel.classList.remove('on'); buildBar(); }
+    if (tview.clientWidth !== lastW) { sized(); fit(); }
+  });
 
   function init() {
     var h = decodeURIComponent((location.hash || '').slice(1));
     root = P[h] ? h : (P[D.start] ? D.start : Object.keys(P)[0]);
     box.classList.toggle('nop', !ST.panel);
-    build(); select(root); fit();
+    build(); select(root); fit(); sized();
   }
   window.addEventListener('hashchange', function () { init(); });
-  buildBar(); init();
+  wasMob = mob(); buildBar(); init();
 })();

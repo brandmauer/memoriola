@@ -3,19 +3,35 @@
 Это простая версия. Полноценные индексатор, XMP-метки лиц и подтверждение имён делают отдельные модули.
 """
 import os
+import re
 import shutil
+import subprocess
 
 from . import xmp
 
-PHOTO = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif", "tif", "tiff", "heic", "heif"}
-VIEWABLE = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif"}      # то, что браузер показывает сам
-AUDIO = {"mp3", "wav", "ogg", "oga", "flac", "m4a", "aac", "opus"}
-VIDEO = {"mp4", "webm", "mov", "avi", "mkv", "m4v", "mpg", "mpeg", "3gp", "ogv"}
+PHOTO = {"jpg", "jpeg", "jfif", "png", "gif", "webp", "bmp", "dib", "svg", "avif", "tif", "tiff", "heic", "heif", "tga", "ppm", "pgm", "pbm", "pnm",
+         "pcx", "jp2", "j2k", "jpx", "ico", "psd", "dng", "cr2", "nef", "arw", "orf", "rw2"}
+VIEWABLE = {"jpg", "jpeg", "jfif", "png", "gif", "webp", "svg", "avif", "ico"}      # то, что браузер показывает сам (BMP и TIFF несжатые: преобразуются)
+AUDIO = {"mp3", "wav", "wave", "ogg", "oga", "flac", "m4a", "aac", "opus", "aif", "aiff", "aifc", "wma", "amr", "ac3", "caf", "au", "snd",
+         "ape", "wv", "mka", "3ga", "mp2", "weba"}
+VIDEO = {"mp4", "webm", "mov", "avi", "mkv", "m4v", "mpg", "mpeg", "3gp", "3g2", "ogv", "wmv", "flv", "ts", "mts", "m2ts", "vob", "asf", "rm", "rmvb",
+         "divx", "mxf", "dv", "f4v", "qt"}
 DOC = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf", "odt", "ods", "djvu", "epub", "html", "htm",
        "md", "markdown", "csv", "tsv", "json", "xml", "kml", "kmz", "gpx", "log"}
 SKIP_NAMES = {"thumbs.db", "desktop.ini", ".ds_store", ".picasa.ini", "picasa.ini"}
 SKIP_EXT = {"xmp", "ini", "db", "tmp", "bak", "lnk"}
 TYPE_LABEL = {"photo": "Фото", "video": "Видео", "audio": "Аудио", "doc": "Документы", "other": "Прочее"}
+
+
+def log(msg):
+    """Строка хода работы в консоль (с отступом под заголовком этапа)."""
+    print("      " + msg, flush=True)
+
+
+def prog(i, n, what, name):
+    """Прогресс по файлам: все строки, если файлов немного, иначе каждый десятый и последний."""
+    if n <= 40 or i % 10 == 0 or i == n:
+        log("%s %d из %d: %s" % (what, i, n, name))
 
 
 def kind(ext):
@@ -54,7 +70,7 @@ def scan(root, problems=None):
 def sync(items, src, dest):
     """Копирует новые и изменённые файлы в dest. Лишние файлы в dest не удаляются. Возвращает число скопированных."""
     n = 0
-    for it in items:
+    for k, it in enumerate(items, 1):
         s, d = os.path.join(src, *it["path"].split("/")), os.path.join(dest, *it["path"].split("/"))
         if os.path.exists(d):
             ds = os.stat(d)
@@ -63,6 +79,8 @@ def sync(items, src, dest):
         os.makedirs(os.path.dirname(d), exist_ok=True)
         shutil.copy2(s, d)
         n += 1
+        if n % 25 == 0:
+            log("скопировано %d новых файлов (просмотрено %d из %d)" % (n, k, len(items)))
     return n
 
 
@@ -111,3 +129,207 @@ def link(model, items):
         p.portrait = prim if prim and prim["viewable"] and prim["type"] == "photo" else next(
             (i for i in p.media_items if i["type"] == "photo" and i["viewable"]), None)
     return rev, problems
+
+
+# Что браузер не играет или что не сжато: делаем копию в play/ (оригиналы не меняются).
+AUDIO_CONVERT = {"wav", "wave", "aif", "aiff", "aifc", "aac", "wma", "amr", "ac3", "caf", "au", "snd", "ape", "wv", "mka", "3ga", "mp2"}
+VIDEO_CONVERT = {"avi", "mkv", "mov", "qt", "mpg", "mpeg", "3gp", "3g2", "wmv", "flv", "ts", "mts", "m2ts", "vob", "asf", "rm", "rmvb", "divx", "mxf", "dv", "f4v"}
+IMG_CONVERT = {"tif", "tiff", "bmp", "dib", "heic", "heif", "tga", "ppm", "pgm", "pbm", "pnm", "pcx", "jp2", "j2k", "jpx", "psd", "dng", "cr2", "nef", "arw", "orf", "rw2"}
+CONVERT = {**{e: "mp4" for e in VIDEO_CONVERT}, **{e: "m4a" for e in AUDIO_CONVERT}}
+CHECK_MP4 = {"mp4", "m4v"}      # контейнеры, которые браузер открывает только при кодеках H.264 и AAC/MP3
+RAW_AUDIO = {"wav", "wave", "aif", "aiff", "aifc", "au", "snd", "caf"}   # несжатый звук: всегда пережимаем
+
+
+def _run(cmd, timeout=3600):
+    try:
+        return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _probe(s):
+    """(видеокодек, аудиокодек, формат пикселей): ffprobe, а без него разбор вывода ffmpeg -i. Пустые строки, если определить нечем."""
+    fp = shutil.which("ffprobe")
+    v = a = pf = ""
+    if fp:
+        for k in ("v", "a"):
+            try:
+                r = subprocess.run([fp, "-v", "error", "-select_streams", k + ":0", "-show_entries", "stream=codec_name,pix_fmt", "-of", "csv=p=0", s],
+                                   capture_output=True, text=True, timeout=120)
+                parts = r.stdout.strip().split("\n")[0].strip().lower().split(",") if r.returncode == 0 else []
+            except (OSError, subprocess.SubprocessError):
+                parts = []
+            if k == "v":
+                v, pf = (parts + ["", ""])[:2]
+            else:
+                a = (parts + [""])[0]
+        return v, a, pf
+    ff = shutil.which("ffmpeg")
+    if ff:
+        try:
+            err = subprocess.run([ff, "-hide_banner", "-i", s], capture_output=True, text=True, timeout=120, errors="replace").stderr
+        except (OSError, subprocess.SubprocessError):
+            return "", "", ""
+        m = re.search(r"Video: (\w+)[^\n]*?, (yuvj?4\d\dp\w*|[a-z]+\d*[a-z]*\d*)[ ,(]", err)
+        v, pf = (m.group(1).lower(), m.group(2).lower()) if m else ("", "")
+        m = re.search(r"Audio: (\w+)", err)
+        a = m.group(1).lower() if m else ""
+    return v, a, pf
+
+
+def _codecs(s):
+    return _probe(s)[:2]
+
+
+def _native_ok(path):
+    """Годится ли MP4/M4V браузеру: H.264 (8 бит, 4:2:0) и звук AAC или MP3. Если определить нечем, считаем годным."""
+    v, a, pf = _probe(path)
+    if not v and not a:
+        return True
+    if v and (v != "h264" or (pf and pf not in ("yuv420p", "yuvj420p"))):
+        return False
+    return a in ("", "aac", "mp3")
+
+
+def make_playable(items, src, out, problems):
+    """Видео и аудио, которые браузер не играет или которые не сжаты (AVI, MKV, MOV, MPG, WMV, WAV, AIFF, AAC...):
+    при наличии ffmpeg создаётся копия play/<путь>.mp4 или .m4a, плеер берёт её. Оригинал не меняется.
+    Если кодеки уже подходят (H.264 + AAC/MP3), контейнер только переупаковывается без потери качества.
+    Возвращает число созданных копий."""
+    todo = [i for i in items if i["ext"] in CONVERT]
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        if todo:
+            problems.append("Видео/аудио для преобразования (%d шт.): нужен ffmpeg (ffmpeg.org, должен быть в PATH). Без него файлы можно только скачать" % len(todo))
+        if any(i["ext"] in CHECK_MP4 for i in items):
+            problems.append("MP4 с кодеками, которые браузер не играет (H.265/HEVC и др.), не проверены: нужен ffmpeg в PATH")
+        return 0
+    todo += [i for i in items if i["ext"] in CHECK_MP4 and not _native_ok(os.path.join(src, *i["path"].split("/")))]   # MP4 не H.264/AAC: перекодируем
+    n = 0
+    log("нужно проверить или подготовить файлов: %d (ffmpeg: %s)" % (len(todo), ff))
+    for k, it in enumerate(todo, 1):
+        s = os.path.join(src, *it["path"].split("/"))
+        tgt = CONVERT.get(it["ext"], "mp4")
+        rel = "play/" + it["path"] + "." + tgt
+        d = os.path.join(out, *rel.split("/"))
+        if os.path.exists(d) and os.path.getsize(d) > 0 and int(os.stat(d).st_mtime) >= it["mtime"] - 2:
+            it["play"] = rel
+            log("уже готово (пропускаю) %d из %d: %s" % (k, len(todo), it["path"]))
+            continue
+        log("ffmpeg %d из %d: %s -> .%s (большие файлы идут долго, это нормально)" % (k, len(todo), it["path"], tgt))
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        base = [ff, "-y", "-loglevel", "error", "-i", s]
+        tail = ["-movflags", "+faststart", d]
+        if tgt == "mp4":
+            vc, ac = _codecs(s)
+            enc = base + ["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+                          "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:a", "aac", "-b:a", "160k"] + tail
+            tries = ([base + ["-map", "0:v:0", "-map", "0:a:0?", "-c", "copy"] + tail] if vc == "h264" and ac in ("", "aac", "mp3") else []) + [enc]
+        else:
+            ac = _codecs(s)[1]
+            tries = ([base + ["-vn", "-c:a", "copy"] + tail] if ac == "aac" and it["ext"] not in RAW_AUDIO else []) + [
+                base + ["-vn", "-c:a", "aac", "-b:a", "192k"] + tail]
+        ok = False
+        for cmd in tries:
+            ok = _run(cmd) and os.path.exists(d) and os.path.getsize(d) > 0
+            if ok:
+                break
+        if ok:
+            it["play"] = rel
+            n += 1
+            log("  готово: %s (%.1f МБ)" % (rel, os.path.getsize(d) / 1048576))
+        else:
+            problems.append("%s: не удалось подготовить для воспроизведения (ffmpeg)" % it["path"])
+            if os.path.exists(d):
+                os.remove(d)
+    return n
+
+
+def _pil_convert(s, d):
+    try:                                  # HEIC/HEIF: если установлен pillow-heif
+        from pillow_heif import register_heif_opener
+        register_heif_opener()
+    except Exception:
+        pass
+    from PIL import Image, ImageOps       # необязательная библиотека Pillow
+    Image.MAX_IMAGE_PIXELS = None
+    with Image.open(s) as im:
+        im.seek(0)
+        im = ImageOps.exif_transpose(im) or im
+        if im.mode in ("I;16", "I;16B", "I;16L", "I"):
+            im = im.point(lambda p: p / 256).convert("L")
+        if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
+            im.convert("RGBA").save(d[:-4] + ".png", "PNG", optimize=True)
+            return d[:-4] + ".png"
+        im.convert("RGB" if im.mode not in ("L",) else "L").save(d, "JPEG", quality=90, optimize=True)
+        return d
+
+
+def make_images(items, src, out, problems):
+    """Несжатые и неподдерживаемые браузером картинки (TIFF, BMP, HEIC, TGA, PPM, JPEG 2000, RAW...): копия в play/ как JPEG
+    (PNG при прозрачности) через Pillow или ffmpeg, страницы и окно просмотра берут её. Оригинал не меняется.
+    Возвращает словарь {путь файла: путь копии относительно сайта} и число созданных копий."""
+    todo = [i for i in items if i["ext"] in IMG_CONVERT]
+    play, n, ff, miss = {}, 0, shutil.which("ffmpeg"), 0
+    if todo:
+        log("картинок для преобразования: %d (Pillow или ffmpeg)" % len(todo))
+    for k, it in enumerate(todo, 1):
+        s = os.path.join(src, *it["path"].split("/"))
+        rel = "play/" + it["path"] + ".jpg"
+        d = os.path.join(out, *rel.split("/"))
+        done = next((x for x in (d, d[:-4] + ".png") if os.path.exists(x) and os.path.getsize(x) > 0 and int(os.stat(x).st_mtime) >= it["mtime"] - 2), None)
+        if not done:
+            prog(k, len(todo), "преобразую", it["path"])
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            try:
+                done = _pil_convert(s, d)
+            except Exception:
+                done = None
+            if not done and ff:
+                if _run([ff, "-y", "-loglevel", "error", "-i", s, "-frames:v", "1", "-q:v", "2", d], 600) and os.path.exists(d) and os.path.getsize(d) > 0:
+                    done = d
+            if not done:
+                if os.path.exists(d):
+                    os.remove(d)
+                try:
+                    import PIL  # noqa: F401
+                    problems.append("%s: не удалось преобразовать в JPEG" % it["path"])
+                except ImportError:
+                    miss += 1
+                continue
+            n += 1
+        rel = os.path.relpath(done, out).replace(os.sep, "/")
+        it["play"] = rel
+        it["viewable"] = True
+        play[it["path"]] = rel
+    if miss:
+        problems.append("Картинки для преобразования (%d шт.): нужна библиотека Pillow (pip install pillow) или ffmpeg в PATH" % miss)
+    return play, n
+
+
+PDF_LIMIT = 40 * 1048576      # крупнее: PDF открывается только по ссылке (родным просмотром браузера)
+
+
+def make_pdf_data(items, src, out):
+    """Копия каждого PDF в виде скрипта data/pdf/*.js (base64). Нужна, потому что при открытии сайта с диска (file://) браузер
+    не даёт странице читать PDF напрямую, а свой просмотр с поиском и темой читает именно данные. Возвращает число созданных файлов."""
+    import base64
+    import hashlib
+    n = 0
+    pdfs = [i for i in items if i["ext"] == "pdf" and i["size"] <= PDF_LIMIT]
+    big = sum(1 for i in items if i["ext"] == "pdf" and i["size"] > PDF_LIMIT)
+    log("PDF: %d шт.%s" % (len(pdfs), (", ещё %d крупнее %d МБ откроются по ссылке" % (big, PDF_LIMIT // 1048576)) if big else ""))
+    for k, it in enumerate(pdfs, 1):
+        rel = "data/pdf/%s.js" % hashlib.sha1(it["path"].encode("utf-8")).hexdigest()[:16]
+        d = os.path.join(out, *rel.split("/"))
+        it["pdfd"] = rel
+        if os.path.exists(d) and int(os.stat(d).st_mtime) >= it["mtime"] - 2:
+            continue
+        prog(k, len(pdfs), "кодирую PDF", it["path"])
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        with open(os.path.join(src, *it["path"].split("/")), "rb") as f:
+            b = base64.b64encode(f.read()).decode("ascii")
+        with open(d, "w", encoding="ascii", newline="\n") as f:
+            f.write("window.GS_PDFD=window.GS_PDFD||{};window.GS_PDFD[%s]=\"%s\";\n" % (__import__("json").dumps(it["path"]), b))
+        n += 1
+    return n

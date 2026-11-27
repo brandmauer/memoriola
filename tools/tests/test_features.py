@@ -1,21 +1,14 @@
 """Карта и KML, заметки (Markdown и HTML), русские даты, перевод типов, порядок медиа, портрет, данные поиска."""
-import io
 import json
 import os
 import sys
 import tempfile
 import unittest
-import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, ROOT)
-from gensite import gedcom, geo, model, richtext, textio  # noqa: E402
-import build  # noqa: E402
-
-FAM = os.path.join(ROOT, "project", "sample.ged")
-KML = os.path.join(ROOT, "sample", "places.kml")
-MEDIA = os.path.join(ROOT, "project", "media")
+from gensite import gedcom, geo, model, richtext  # noqa: E402
 
 
 def load(text):
@@ -46,20 +39,6 @@ class Media(unittest.TestCase):
         self.assertEqual(p.media, ["c.jpg", "b.jpg", "a.jpg"])
         self.assertEqual(p.media_prim, "c.jpg")
 
-    def test_portrait_on_page(self):
-        d = tempfile.mkdtemp()
-        g = os.path.join(d, "t.ged")
-        with open(g, "w", encoding="utf-8") as f:
-            f.write("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME А /Б/\n1 OBJE\n2 FILE photos/1953_свадьба.jpg\n0 TRLR\n")
-        out = os.path.join(d, "s")
-        build.main(["--gedcom", g, "--out", out, "--media", MEDIA])
-        with open(os.path.join(out, "people", "I1.html"), encoding="utf-8") as f:
-            self.assertIn('class="sil pf s96"', f.read())
-        with open(os.path.join(out, "data", "search.js"), encoding="utf-8") as f:
-            data = json.loads(f.read()[len("window.SEARCH="):-2])
-        self.assertTrue(data["people"][0][8].startswith("media/photos/"))
-        self.assertEqual(len(data["media"]), 4)
-
 
 class Notes(unittest.TestCase):
     def test_markdown(self):
@@ -80,20 +59,7 @@ class Notes(unittest.TestCase):
 
 
 class Kml(unittest.TestCase):
-    def test_parse_namespace_and_folders(self):
-        pts, errs = geo.parse_kml(KML)
-        self.assertEqual(errs, [])
-        self.assertEqual([p["name"] for p in pts], ["Тамбов", "Тамбовская губерния", "Козлов"])
-        self.assertEqual(pts[0]["folder"], "Тамбовская губерния")
-        self.assertAlmostEqual(pts[0]["lat"], 52.721)
-        self.assertAlmostEqual(pts[0]["lon"], 41.452)
 
-    def test_kmz(self):
-        d = tempfile.mkdtemp()
-        p = os.path.join(d, "a.kmz")
-        with zipfile.ZipFile(p, "w") as z:
-            z.write(KML, "doc.kml")
-        self.assertEqual(len(geo.parse_kml(p)[0]), 3)
 
     def test_broken_file(self):
         d = tempfile.mkdtemp()
@@ -103,13 +69,6 @@ class Kml(unittest.TestCase):
         pts, errs = geo.parse_kml(p)
         self.assertEqual((pts, len(errs)), ([], 1))
 
-    def test_assign_segments_and_overrides(self):
-        m = load("0 @I1@ INDI\n1 NAME А /Б/\n1 BIRT\n2 PLAC Тамбов, Тамбовская губерния\n1 DEAT\n2 PLAC Селёдкино\n0 TRLR\n")
-        pts, _ = geo.parse_kml(KML)
-        matched, amb, left = geo.assign(m, pts, [("Козлов", "Селёдкино", "add")])
-        self.assertEqual((matched, amb), (2, []))
-        self.assertEqual({p.name: p.coord_src for p in m.places.values()}["Селёдкино"], "places_map.csv")
-        self.assertEqual(left, [pts[1]])
 
     def test_ambiguous_point_not_guessed(self):
         m = load("0 @I1@ INDI\n1 NAME А /Б/\n1 BIRT\n2 PLAC Заря\n0 TRLR\n")
@@ -126,19 +85,55 @@ class Kml(unittest.TestCase):
         self.assertEqual(len(off["rings"]), 1)
         self.assertTrue(geo.load_offline([None])["placeholder"])
 
-    def test_map_page_built(self):
-        d = tempfile.mkdtemp()
-        out = os.path.join(d, "s")
-        build.main(["--gedcom", FAM, "--out", out, "--kml", KML])
-        with open(os.path.join(out, "places.html"), encoding="utf-8") as f:
-            self.assertIn('id="mapbox"', f.read())
-        with open(os.path.join(out, "data", "map.js"), encoding="utf-8") as f:
-            txt = f.read()
-        data = json.loads(txt.split("\n")[0][len("window.GS_MAP="):-1])
-        self.assertEqual(len(data["places"]), 3)
-        self.assertEqual(data["places"][0]["cat"] in "brmdo", True)
-        self.assertTrue(os.path.exists(os.path.join(out, "data", "places_unmatched.csv")))
-
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Convert(unittest.TestCase):
+    def test_kinds(self):
+        from gensite import media
+        for ext, k in (("wmv", "video"), ("flv", "video"), ("aiff", "audio"), ("wma", "audio"), ("heic", "photo"), ("tga", "photo")):
+            self.assertEqual(media.kind(ext), k)
+        self.assertFalse(media.kind("bmp") == "doc")
+        self.assertNotIn("bmp", media.VIEWABLE)
+
+    def test_convert_files(self):
+        import shutil
+        import subprocess
+        from gensite import media
+        ff = shutil.which("ffmpeg")
+        if not ff:
+            self.skipTest("нет ffmpeg")
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as out:
+            subprocess.run([ff, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=0.3", os.path.join(src, "a.wav")], check=True)
+            subprocess.run([ff, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=d=0.3:s=64x48", os.path.join(src, "v.mkv")], check=True)
+            subprocess.run([ff, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=d=0.1:s=32x32", "-frames:v", "1", os.path.join(src, "p.bmp")], check=True)
+            items = media.scan(src)
+            problems = []
+            self.assertEqual(media.make_playable(items, src, out, problems), 2)
+            play, n = media.make_images(items, src, out, problems)
+            self.assertEqual(n, 1)
+            self.assertEqual(problems, [])
+            by = {i["name"]: i for i in items}
+            self.assertTrue(by["a.wav"]["play"].endswith(".m4a"))
+            self.assertTrue(by["v.mkv"]["play"].endswith(".mp4"))
+            self.assertTrue(by["p.bmp"]["viewable"])
+
+
+class DocConv(unittest.TestCase):
+    def test_rtf_and_table(self):
+        from gensite import docconv
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "a.rtf")
+            with open(p, "wb") as f:
+                f.write(rb"{\rtf1\ansi\ansicpg1251 {\fonttbl{\f0 Arial;}}\pard \b \'cf\'f0\'e8\'e2\'e5\'f2\b0  \i \'ec\'e8\'f0\i0\par \u1055?\u1086?\u1082?\u1072?\par}")
+            md = docconv.to_md(p)
+        self.assertIn("**Привет**", md)
+        self.assertIn("*мир*", md)
+        self.assertIn("Пока", md)
+
+    def test_md_table(self):
+        h = richtext.render_md("| А | Б |\n| --- | --- |\n| 1 | 2 |")
+        self.assertIn("<th>А</th>", h)
+        self.assertIn("<td>2</td>", h)

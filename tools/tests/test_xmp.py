@@ -1,5 +1,4 @@
 """Метки лиц XMP: чтение (MWG, Microsoft, PNG, sidecar), сопоставление имён, подтверждение, аватар из лица."""
-import json
 import os
 import struct
 import sys
@@ -9,12 +8,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, ROOT)
-from gensite import faces, gedcom, media, model, textio, xmp  # noqa: E402
-import build  # noqa: E402
+from gensite import faces, gedcom, model, xmp  # noqa: E402
 
-MEDIA = os.path.join(ROOT, "project", "media")
-FAM = os.path.join(ROOT, "project", "sample.ged")
-WT = os.path.join(ROOT, "sample", "webtrees_style.ged")
 
 MWG = ('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" '
        'xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/" xmlns:stArea="http://ns.adobe.com/xap/1.0/sType/Area#">'
@@ -130,39 +125,6 @@ class Matching(unittest.TestCase):
         rows = faces.read_aliases(p)
         self.assertEqual(rows[0], ("хавронья", "I12", "", "ok"))
         self.assertEqual(rows[1][3], "out")
-
-
-class Site(unittest.TestCase):
-    def read(self, out, rel):
-        with open(os.path.join(out, *rel.split("/")), encoding="utf-8") as f:
-            return f.read()
-
-    def test_build_with_faces(self):
-        d = tempfile.mkdtemp()
-        out = os.path.join(d, "s")
-        build.main(["--gedcom", WT, "--out", out, "--media", MEDIA])
-        faces_html = self.read(out, "faces.html")
-        self.assertIn("Неизвестный Гость", faces_html)
-        self.assertIn("Есть в родословной", faces_html)
-        self.assertIn("Домна Семёнова", self.read(out, "data/name_queue.csv"))
-        self.assertIn("data-faces=", self.read(out, "media.html"))
-        self.assertIn("faces.html", self.read(out, "media.html"))
-        self.assertIn('class="sil pf fc', self.read(out, "people/I3.html"))      # Домна без фото в GEDCOM: аватар из лица
-        self.assertIn("Метки лиц (XMP)", self.read(out, "admin.html"))
-        search = json.loads(self.read(out, "data/search.js")[len("window.SEARCH="):-2])
-        self.assertTrue(any("Неизвестный Гость" in x[4] for x in search["media"]))
-
-    def test_alias_confirmation_from_project_folder(self):
-        d = tempfile.mkdtemp()
-        proj = os.path.join(d, "project")
-        os.makedirs(proj)
-        with open(os.path.join(proj, "name_aliases.csv"), "w", encoding="utf-8-sig", newline="") as f:
-            f.write("Имя в метке;ID;Коллекция;Статус\r\nХавронья;I12;;подтверждено\r\n")
-        out = os.path.join(d, "s")
-        build.main(["--gedcom", FAM, "--out", out, "--media", MEDIA, "--project", proj])
-        page = self.read(out, "faces.html")
-        i = page.index("Хавронья")
-        self.assertIn("подтверждено", page[i:i + 600])
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@
   /* значок метки: location_pin.svg (viewBox 0 0 176 224), обрезан по контуру; остриё внизу по центру */
   var PD = 'M90 26C58.5 26 33 51.5 33 83c0 14.7 6.1 27.2 14.5 42.1l38 64.3c2 3.4 4.9 3.4 7 0l38-64.3C138.9 110.2 147 97.7 147 83c0-31.5-25.5-57-57-57Zm0 30.5A27 27 0 1 1 90 110.5a27 27 0 0 1 0-54Z';
   function pin(col, w) {
-    w = w || 28;
+    w = w || 16;   // один размер везде: на карте, в списке мест и в «Категории и цвет меток»
     return '<svg viewBox="29 22 122 171" width="' + w + '" height="' + Math.round(w * 171 / 122) + '" style="overflow:visible;display:block"><path d="' + PD + '" fill-rule="evenodd" fill="' + col + '"/></svg>';
   }
   function icon(n) { return '<svg class="ic" viewBox="0 0 24 24"><use href="#i-' + n + '"/></svg>'; }
@@ -111,7 +111,7 @@
     var la = P.map(function (p) { return p.lat; }), lo = P.map(function (p) { return p.lon; });
     var a = Math.min.apply(0, la), b = Math.max.apply(0, la), c = Math.min.apply(0, lo), d = Math.max.apply(0, lo);
     V.lat = (a + b) / 2; V.lon = (c + d) / 2;
-    var pw = box.clientWidth > 900 ? 340 : 0, W = (box.clientWidth - pw) * 0.8, H = box.clientHeight * 0.75, mx = ST.off ? 7 : TL[curTile()][2];
+    var pw = box.clientWidth > 900 && !document.getElementById('mpanel').classList.contains('off') ? 340 : 0, W = (box.clientWidth - pw) * 0.8, H = box.clientHeight * 0.75, mx = ST.off ? 7 : TL[curTile()][2];
     for (var z = Math.min(mx, 12); z > 2; z--) { var p1 = wp(b, c, z), p2 = wp(a, d, z); if (Math.abs(p2[0] - p1[0]) <= W && Math.abs(p2[1] - p1[1]) <= H) break; }
     V.z = Math.max(ST.off ? 2 : 3, z);
     if (pw) { var cc = wp(V.lat, V.lon, V.z), sh = iw(cc[0] + pw / 2, cc[1], V.z); V.lon = sh[1]; }   // сдвиг: метки остаются слева от панели
@@ -120,9 +120,15 @@
     if (d === 'fit') { fit(); } else { var mx = ST.off ? 7 : TL[curTile()][2], mn = ST.off ? 2 : 3; V.z = Math.max(mn, Math.min(mx, V.z + d)); }
     render();
   }
+  function short(n) {   // на телефоне подписи слоёв короче, чтобы три кнопки помещались в строке
+    if (!mob()) return n;
+    n = String(n).replace(/\s*\([^)]*\)/g, '').replace(/^CARTO/i, 'Carto').trim();
+    if (n.length <= 11) return n;
+    var w = n.split(/\s+/); return w.length > 1 ? w[0] + ' ' + w.slice(1).join(' ').slice(0, 5) + '.' : n.slice(0, 10) + '.';
+  }
   function ui() {
     var l = document.getElementById('lyr');
-    l.innerHTML = TIDS.map(function (k) { return '<button class="ch' + (!ST.off && curTile() === k ? ' on' : '') + '" data-l="' + k + '">' + esc(TL[k][0]) + '</button>'; }).join('') +
+    l.innerHTML = TIDS.map(function (k) { return '<button class="ch' + (!ST.off && curTile() === k ? ' on' : '') + '" data-l="' + k + '" title="' + esc(TL[k][0]) + '">' + esc(short(TL[k][0])) + '</button>'; }).join('') +
       '<button class="ch' + (ST.off ? ' on' : '') + '" data-l="off">Офлайн</button>' +
       ((!ST.off && noKey(TL[curTile()])) ? '<div class="sm mu nt">Для этого слоя нужен ключ API: впишите «' + esc(TL[curTile()][4]) + '» в раздел [keys] файла project/config.ini.</div>' : '');
     document.getElementById('lg').innerHTML = Object.keys(CATS).map(function (k) {
@@ -144,7 +150,7 @@
       var items = [];
       PL.forEach(function (p, i) { if (p.cat === k) items.push([p, i]); });
       if (!items.length) return;
-      h += '<div class="pgh' + (ST.hide[k] ? ' off' : '') + '" data-c="' + k + '">' + pin(CATS[k][1], 16) + '<span class="nm">' + esc(CATS[k][0]) + '</span><span class="ct">' + items.length + '</span>' +
+      h += '<div class="pgh' + (ST.hide[k] ? ' off' : '') + '" data-c="' + k + '"><span class="nm">' + esc(CATS[k][0]) + '</span><span class="ct">' + items.length + '</span>' +
         '<button class="ib" aria-label="Показать или скрыть категорию" title="' + (ST.hide[k] ? 'Показать' : 'Скрыть') + '">' + icon(ST.hide[k] ? 'eyeoff' : 'eye') + '</button></div>';
       if (!ST.hide[k]) items.forEach(function (x) {
         var p = x[0], i = x[1];
@@ -153,31 +159,75 @@
     });
     document.getElementById('pc').innerHTML = h;
   }
-  var d0 = null, wt = 0;
-  box.addEventListener('pointerdown', function (e) { if (e.target.closest('.ib,.pop,.tpanel')) return; d0 = { x: e.clientX, y: e.clientY, m: false }; });
+  var d0 = null, wt = 0, PT = {}, pz = null;
+  function np() { return Object.keys(PT).length; }
+  function zlim() { return [ST.off ? 2 : 3, ST.off ? 7 : TL[curTile()][2]]; }
+  function two() { var k = Object.keys(PT), a = PT[k[0]], b = PT[k[1]]; return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+  function commitPan() {
+    if (d0 && d0.m) { var dx = d0.lx - d0.x, dy = d0.ly - d0.y, c = wp(V.lat, V.lon, V.z), r = iw(c[0] - dx, c[1] - dy, V.z); V.lat = r[0]; V.lon = r[1]; }
+    d0 = null; mp.style.transform = '';
+  }
+  function finishPinch() {   // щипок двумя пальцами: масштаб по целым уровням, точка под пальцами остаётся под ними
+    var p = pz; pz = null; mp.style.transform = ''; mp.style.transformOrigin = '';
+    var l = Math.log(p.s) / Math.LN2, dz = Math.abs(l) < 0.25 ? 0 : (Math.round(l) || (l > 0 ? 1 : -1)), zl = zlim();
+    var nz = Math.max(zl[0], Math.min(zl[1], V.z + dz)), rc = box.getBoundingClientRect(), W = box.clientWidth, H = box.clientHeight;
+    var c = wp(V.lat, V.lon, V.z), ll = iw(c[0] + (p.x0 - rc.left) - W / 2, c[1] + (p.y0 - rc.top) - H / 2, V.z);
+    var w2 = wp(ll[0], ll[1], nz), cn = iw(w2[0] - ((p.cx - rc.left) - W / 2), w2[1] - ((p.cy - rc.top) - H / 2), nz);
+    V.lat = cn[0]; V.lon = cn[1]; V.z = nz; render();
+  }
+  box.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.ib,.pop,.tpanel')) return;
+    PT[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (np() === 2) {
+      commitPan(); render();
+      var t = two(), rc = box.getBoundingClientRect();
+      pz = { d: t.d, x0: t.x, y0: t.y, cx: t.x, cy: t.y, s: 1 };
+      mp.style.transformOrigin = (t.x - rc.left) + 'px ' + (t.y - rc.top) + 'px';
+    } else if (np() === 1) d0 = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, m: false };
+  });
   window.addEventListener('pointermove', function (e) {
-    if (!d0) return; var dx = e.clientX - d0.x, dy = e.clientY - d0.y;
+    if (PT[e.pointerId]) { PT[e.pointerId].x = e.clientX; PT[e.pointerId].y = e.clientY; }
+    if (pz) {
+      if (np() < 2) return;
+      var t = two(); pz.s = Math.max(0.4, Math.min(4, t.d / pz.d)); pz.cx = t.x; pz.cy = t.y;
+      mp.style.transform = 'translate(' + (t.x - pz.x0) + 'px,' + (t.y - pz.y0) + 'px) scale(' + pz.s + ')'; return;
+    }
+    if (!d0 || np() !== 1) return; var dx = e.clientX - d0.x, dy = e.clientY - d0.y; d0.lx = e.clientX; d0.ly = e.clientY;
     if (Math.abs(dx) + Math.abs(dy) > 4) d0.m = true; if (d0.m) mp.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
   });
-  window.addEventListener('pointerup', function (e) {
-    if (!d0) return; var dx = e.clientX - d0.x, dy = e.clientY - d0.y, mv = d0.m; d0 = null;
+  function pend(e) {
+    var had = e.pointerId in PT; delete PT[e.pointerId];
+    if (pz) { if (np() < 2) finishPinch(); return; }
+    if (!d0 || !had) return; var dx = e.clientX - d0.x, dy = e.clientY - d0.y, mv = d0.m; d0 = null;
+    if (e.type === 'pointercancel') { mp.style.transform = ''; return; }
     if (mv) { var c = wp(V.lat, V.lon, V.z), r = iw(c[0] - dx, c[1] - dy, V.z); V.lat = r[0]; V.lon = r[1]; }
     else {
       var m = e.target.closest && e.target.closest('.mk');
       V.sel = m && m.hasAttribute('data-i') ? +m.getAttribute('data-i') : null; V.ks = m && m.hasAttribute('data-k') ? +m.getAttribute('data-k') : null;
     }
     render();
-  });
+  }
+  window.addEventListener('pointerup', pend); window.addEventListener('pointercancel', pend);
   box.addEventListener('wheel', function (e) { if (e.target.closest('.tpanel')) return; e.preventDefault(); var t = Date.now(); if (t - wt < 220) return; wt = t; zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  var MQ = window.matchMedia ? window.matchMedia('(max-width:900px)') : null;
+  function mob() { return !!(MQ && MQ.matches); }
+  function pane(id, on) { var n = document.getElementById(id); if (n) n.classList.toggle('on', on); }
   document.addEventListener('click', function (e) {
+    var t0 = e.target;
+    if (t0.closest('[data-mt]')) { var mb = t0.closest('.mapb'); mb.classList.toggle('open'); pane('lyr', false); return; }
+    if (t0.closest('[data-lb]')) { var lo = document.getElementById('lyr').classList.contains('on'); pane('lyr', !lo); pane('mpanel', false); return; }
+    if (t0.closest('[data-pb]')) { if (mob()) { pane('mpanel', true); pane('lyr', false); } else document.getElementById('mpanel').classList.remove('off'); return; }
+    if (t0.closest('[data-px]')) { if (mob()) pane('mpanel', false); else document.getElementById('mpanel').classList.add('off'); return; }
+    if (!t0.closest('#lyr')) pane('lyr', false);
     var z = e.target.closest('[data-z]'), l = e.target.closest('[data-l]'), c = e.target.closest('[data-c]'), p = e.target.closest('[data-p]'), kp = e.target.closest('[data-kp]');
+    if ((kp || p) && mob()) pane('mpanel', false);
     if (kp) { V.ks = +kp.getAttribute('data-kp'); V.sel = null; var kq = KP[V.ks]; V.lat = kq.lat; V.lon = kq.lon; V.z = Math.max(V.z, 9); list(); render(); }
     if (z) { var v = z.getAttribute('data-z'); zoom(v === 'fit' ? 'fit' : +v); }
     if (l) {
       var v2 = l.getAttribute('data-l'); note = ''; fails = 0; loads = 0;
       if (v2 === 'off') { ST.off = true; V.z = Math.min(V.z, 7); } else { ST.off = false; ST.tile = v2; V.z = Math.min(V.z, TL[v2][2]); }
       ST.th = document.body.getAttribute('data-theme');
-      save(); ui(); render();
+      save(); ui(); render(); pane('lyr', false);
     }
     if (c) { var k = c.getAttribute('data-c'); ST.hide[k] = !ST.hide[k]; save(); ui(); render(); }
     if (p) { V.ks = null; V.sel = +p.getAttribute('data-p'); var q = PL[V.sel]; V.lat = q.lat; V.lon = q.lon; V.z = Math.max(V.z, 9); list(); render(); }

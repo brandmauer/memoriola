@@ -122,6 +122,18 @@ def markdown(text):
             i -= 1
             tag = "ol" if ordered else "ul"
             out.append("<%s>%s</%s>" % (tag, "".join("<li>%s</li>" % x for x in items), tag))
+        elif s.startswith("|") and i + 1 < len(lines) and re.match(r"^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$", lines[i + 1].strip()):
+            flush()
+            cut = lambda x: [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", x.strip().strip("|"))]
+            head, rows = cut(s), []
+            i += 2
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append(cut(lines[i]))
+                i += 1
+            i -= 1
+            out.append("<table><thead><tr>%s</tr></thead><tbody>%s</tbody></table>" % (
+                "".join("<th>%s</th>" % _inline(c) for c in head),
+                "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % _inline(c) for c in r) for r in rows)))
         elif s.startswith(">"):
             flush()
             buf = []
@@ -146,3 +158,9 @@ def render(text):
         body = text if re.search(r"<\s*(p|div|ul|ol|table|h[1-6]|blockquote)\b", text, re.I) else text.replace("\n", "<br>")
         return clean_html(body)
     return clean_html(markdown(text))
+
+
+def render_md(text):
+    """Markdown из конвертера документов -> безопасный HTML (без распознавания HTML в тексте)."""
+    text = (text or "").strip()
+    return clean_html(markdown(text)) if text else ""

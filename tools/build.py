@@ -67,8 +67,8 @@ def tick(i, n, what, name=""):
 
 from gensite import __version__, docconv, faces, gedcom, geo, media, model, plugins, render, textio
 
-DEFAULTS = {"title": "Семейный архив", "subtitle": "Люди, документы и фотографии в одном архиве.",
-            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "faces_unconfirmed": "show",
+DEFAULTS = {"brand": "MEMORIOLA", "title": "Семейный архив", "subtitle": "Люди, документы и фотографии в одном архиве.",
+            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "media_dir": "", "faces_unconfirmed": "show",
             "map_light": "voyager", "map_dark": "cartod"}
 # Слои карты по умолчанию (если в config.ini нет раздела [maps]). Формат: id: название | URL | макс. масштаб | авторство | имя ключа из [keys]
 DEFAULT_MAPS = [
@@ -162,7 +162,7 @@ def _ev(e):
     return {"date": e.date["disp"], "year": e.date["year"], "place": e.place.name if e.place else ""} if e else None
 
 
-def export_data(m, out, items=()):
+def export_data(m, out, items=(), rev=None):
     jp = lambda p: p.id if p else ""
     people = []
     for p in m.persons.values():
@@ -187,11 +187,21 @@ def export_data(m, out, items=()):
     write_csv(out, "data/places.csv", ["ID", "Название", "Широта", "Долгота", "Упоминаний"],
               [[p.id, p.name, p.lat if p.lat is not None else "", p.lon if p.lon is not None else "", len(p.uses)] for p in m.places.values()])
     write_csv(out, "data/sources.csv", ["ID", "Название", "Автор", "Упоминаний"], [[s.id, s.title, s.author, len(s.cites)] for s in m.sources.values()])
-    write(out, "data/search.js", search_js(m, items))
+    write(out, "data/search.js", search_js(m, items, rev or {}))
 
 
 DOC_LIMIT = 30 * 1048576       # DOC, DOCX, RTF крупнее конвертируются не будут
 TEXT_EXT = ("txt", "log", "csv", "tsv", "json", "xml", "md", "markdown", "html", "htm", "ini", "yml", "yaml")
+
+
+DOC_PAIRS = {}      # путь документа -> множество пар соседних слов (для поиска упоминаний людей)
+
+
+def _pairs(text):
+    """Пары и тройки соседних слов; инициал с точкой («И.») получает суффикс init, чтобы не путаться с союзами."""
+    text = re.sub(r"(?<![^\W\d_])([^\W\d_])\.", r"\1init ", text or "")
+    w = faces.norm(text).split()
+    return set(zip(w, w[1:])) | set(zip(w, w[1:], w[2:]))
 
 
 def snippets(items, media_dir):
@@ -201,6 +211,7 @@ def snippets(items, media_dir):
         if it["ext"] in docconv.EXTS and it["size"] <= DOC_LIMIT:      # Word и RTF: первые строки конвертированного текста
             note("читаю документ %s" % it["path"])
             md = docconv.to_md(os.path.join(media_dir, *it["path"].split("/")))
+            DOC_PAIRS[it["path"]] = _pairs(md or "")
             text = re.sub(r"(?m)^\s*(?:#{1,6}\s+|[-*]\s+|\d+\.\s+|\|\s*---.*$)", "", md or "").replace("**", "").replace("|", " ")
             lines = [re.sub(r"[ \t]+", " ", x).strip() for x in text.split("\n")]
             s = "\n".join([x for x in lines if x][:40])[:2600]
@@ -224,11 +235,53 @@ def snippets(items, media_dir):
             text = re.sub(r"(?is)<(script|style|head)[^>]*>.*?</\1>", " ", text)
             text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</h\d>|</li>", "\n", text)
             text = __import__("html").unescape(re.sub(r"<[^>]+>", "", text))
+        if it["ext"] in ("txt", "md", "markdown", "html", "htm", "rtf"):
+            DOC_PAIRS[it["path"]] = _pairs(text)
         lines = [re.sub(r"[ \t]+", " ", x).strip() for x in text.replace("\r", "").split("\n")]
         s = "\n".join([x for x in lines if x][:40])[:2600]
         if s:
             out[it["path"]] = s
     return out
+
+
+def _looks_code(text):
+    """Похоже ли содержимое на код или разметку (такое остаётся моноширинным текстом без разбивки на абзацы)."""
+    lines = [x for x in text.split("\n") if x.strip()]
+    if len(lines) < 2:
+        return False
+    sym = sum(len(re.findall(r"[{}<>;=\[\]\\|$#]", x)) for x in lines)
+    ind = sum(1 for x in lines if x[:1] in (" ", "\t"))
+    return sym > 0.03 * len(text) or (len(lines) > 3 and ind > 0.5 * len(lines))
+
+
+def para_html(text):
+    """Обычный текст -> абзацы <p>. Пустые строки делят абзацы; текст без пустых строк делится по строкам; жёсткие переносы внутри абзаца склеиваются;
+    очень длинный абзац без разрывов режется по предложениям (примерно по 450-650 знаков)."""
+    import html as _h
+    text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    blocks = [b for b in re.split(r"\n[ \t]*\n+", text) if b.strip()]
+    if len(blocks) == 1 and blocks[0].count("\n") >= 1:
+        blocks = [x for x in blocks[0].split("\n") if x.strip()]
+    paras = []
+    for b in blocks:
+        lines = [x.strip() for x in b.split("\n") if x.strip()]
+        if len(lines) > 1 and sum(len(x) for x in lines) / len(lines) < 50:
+            paras.append(lines)                                    # короткие строки (стихи, списки): переносы сохраняются
+            continue
+        one = re.sub(r"\s+", " ", " ".join(lines))
+        if len(one) > 700:
+            sent = re.split(r"(?<=[.!?\u2026])\s+(?=[А-ЯЁA-Z\u00ab\"\u201c\u2014(])", one)
+            cur = ""
+            for x in sent:
+                cur = (cur + " " + x).strip()
+                if len(cur) >= 450:
+                    paras.append([cur])
+                    cur = ""
+            if cur:
+                paras.append([cur])
+        else:
+            paras.append([one])
+    return "".join("<p>%s</p>" % "<br>".join(_h.escape(x) for x in p) for p in paras)
 
 
 def build_previews(items, media_dir):
@@ -241,12 +294,26 @@ def build_previews(items, media_dir):
         if ext in ("kml", "kmz", "gpx") or ext in docconv.EXTS:
             note("предпросмотр: %s" % it["path"])
         if ext in ("kml", "kmz", "gpx"):
-            pts, _ = geo.parse_geo(full)
+            pts, perr = geo.parse_geo(full)
             rows = []
             for p in pts[:300]:
-                d = re.sub(r"<[^>]+>", "", re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", p.get("desc") or ""))
-                rows.append([p.get("name") or "", round(p["lat"], 6), round(p["lon"], 6), p.get("folder") or "", _h.unescape(d).strip()[:600], p.get("line") or []])
-            out[it["path"]] = {"k": "kml", "p": rows}
+                d = re.sub(r"<[^>]+>", "", re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>", "\n", p.get("desc") or ""))
+                d = re.sub(r"\n{3,}", "\n\n", _h.unescape(d).strip())
+                rows.append([_h.unescape(p.get("name") or ""), round(p["lat"], 6), round(p["lon"], 6), p.get("folder") or "", d[:600], p.get("line") or []])
+            nl = sum(1 for p in pts if p.get("line"))
+            rec = {"k": "kml", "p": rows, "n": len(pts), "l": nl}
+            if perr:
+                rec["e"] = "; ".join(perr[:3])
+            if not rows:                       # разобрать не удалось: показываем начало самого файла, окно не остаётся пустым
+                try:
+                    with open(full, "rb") as f:
+                        raw = f.read(60000)
+                    if raw[:2] == b"PK":
+                        raw = b""
+                    rec["t"] = textio.decode_bytes(raw).text[:20000] if raw else ""
+                except (OSError, ValueError):
+                    pass
+            out[it["path"]] = rec
         elif ext in docconv.EXTS and it["size"] <= DOC_LIMIT and total < 8000000:      # DOC, DOCX, RTF -> Markdown -> HTML для окна просмотра
             md = docconv.to_md(full)
             if md:
@@ -259,11 +326,16 @@ def build_previews(items, media_dir):
             except (OSError, ValueError):
                 continue
             total += len(text)
-            out[it["path"]] = {"k": "md", "h": richtext.render(text)} if ext in ("md", "markdown") else {"k": "txt", "t": text}
+            if ext in ("md", "markdown"):
+                out[it["path"]] = {"k": "md", "h": richtext.render(text)}
+            elif ext == "txt" and not _looks_code(text):          # обычный текст: абзацы и поля, код остаётся как есть
+                out[it["path"]] = {"k": "md", "h": para_html(text)}
+            else:
+                out[it["path"]] = {"k": "txt", "t": text}
     return out
 
 
-def search_js(m, items):
+def search_js(m, items, rev=None):
     """Данные для окна поиска: люди (с фильтрами), места, источники, файлы."""
     from urllib.parse import quote
     mb = render.MEDIA_BASE
@@ -277,7 +349,10 @@ def search_js(m, items):
     data = {"people": people,
             "places": [[x.id, x.name, "places/%s.html" % x.id, len(x.uses)] for x in m.places.values()],
             "sources": [[s.id, s.title, "sources/%s.html" % s.id, len(s.cites)] for s in m.sources.values()],
-            "media": [[i["name"], quote(i["play"]) if i.get("play") else mb + quote(i["path"]), i["type"], i["collection"], " ".join(f["name"] for f in i["faces"]), i["path"], i.get("pdfd", "")] for i in items]}
+            "media": [[i["name"], quote(i["play"]) if i.get("play") else mb + quote(i["path"]), i["type"], i["collection"], " ".join(f["name"] for f in i["faces"]), i["path"], i.get("pdfd", ""),
+                       # для фильтров: люди файла, число неопознанных лиц, год съёмки (XMP), размер, число привязанных людей
+                       " ".join(p.name for p in (rev or {}).get(i["path"], [])), sum(1 for f in i["faces"] if not f.get("pid")),
+                       int((re.match(r"\s*(\d{4})", i.get("date") or "") or [0, 0])[1] or 0), i["size"], len((rev or {}).get(i["path"], []))] for i in items]}
     return "window.SEARCH=%s;\n" % json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
@@ -324,6 +399,38 @@ def _is_candidate(path):
 
 def _has_files(d):
     return os.path.isdir(d) and any(fs for _, _, fs in os.walk(d))
+
+
+def _has_media(d):
+    """В папке есть настоящие файлы медиа: не пусто и не только служебные (media.lst, Thumbs.db, .ini), папки Temp не считаются."""
+    if not os.path.isdir(d):
+        return False
+    for dp, dn, fs in os.walk(d):
+        dn[:] = [x for x in dn if not x.startswith(".") and x.casefold() not in media.SKIP_DIRS]
+        for fn in fs:
+            ext = fn.rsplit(".", 1)[-1].lower() if "." in fn else ""
+            if not fn.startswith(".") and fn.lower() not in media.SKIP_NAMES and ext not in media.SKIP_EXT and ext != "lst":
+                return True
+    return False
+
+
+def ask_media_dir(tried):
+    """Файлы медиа не найдены: спрашивает путь к папке media (если запуск из окна консоли). Пустой ввод: собрать без медиа."""
+    if not (sys.stdin and sys.stdin.isatty()):
+        return None
+    print("\nФайлы медиа не найдены. Искал в: %s" % (", ".join(tried) or "(нигде)"), flush=True)
+    for _ in range(3):
+        try:
+            s = input("Путь к папке с media (Enter: собрать без медиа): ").strip().strip('"').strip("'").strip()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        if not s:
+            return None
+        s = os.path.expandvars(os.path.expanduser(s))
+        if _has_media(s):
+            return s
+        print("В этой папке нет файлов медиа или папка не найдена. Попробуйте ещё раз.", flush=True)
+    return None
 
 
 def pick_input():
@@ -441,7 +548,7 @@ def main(argv=None):
         if not a.config and os.path.isfile(os.path.join(ROOT, "project", "config.ini")):
             a.config = os.path.join(ROOT, "project", "config.ini")
     a.gedcom = a.gedcom.strip().strip('"')
-    globals()["STEPS"] = 2 if a.check else 13
+    globals()["STEPS"] = 2 if a.check else 14
     print("Сборка сайта родословной (gensite %s)" % __version__, flush=True)
     step("Чтение настроек и файла GEDCOM")
     note("файл: %s" % a.gedcom)
@@ -487,9 +594,21 @@ def main(argv=None):
     media_dirs = [os.path.join(ROOT, "media"), os.path.join(out, "media")]
     if project_dir:
         media_dirs.append(os.path.join(project_dir, "media"))
-    media_dir = a.media or next((d for d in media_dirs if _has_files(d)), None)
+    cfg_media = os.path.expandvars(os.path.expanduser((cfg.get("media_dir") or "").strip().strip('"')))
+    if cfg_media and not os.path.isabs(cfg_media):          # относительный путь считается от папки config.ini (project)
+        cfg_media = os.path.normpath(os.path.join(project_dir or ROOT, cfg_media))
+    media_dir = a.media if a.media and _has_media(a.media) else None
+    if not media_dir and cfg_media:
+        if _has_media(cfg_media):
+            media_dir = cfg_media
+        else:
+            print("Предупреждение: папка media_dir из config.ini не найдена или пуста: %s (ищу в обычных местах)" % cfg_media)
+    if not media_dir:
+        media_dir = next((d for d in media_dirs if _has_media(d)), None)
+    if not media_dir:
+        media_dir = ask_media_dir(([a.media] if a.media else []) + ([cfg_media] if cfg_media else []) + media_dirs)
     items, rev, names = [], {}, []
-    globals()["STEPS"] = 13 if media_dir else 8
+    globals()["STEPS"] = 14 if media_dir else 8
     step("Медиафайлы: поиск и копирование")
     if not media_dir:
         note("папка media не найдена или пуста, раздел «Медиа» не создаётся")
@@ -497,6 +616,9 @@ def main(argv=None):
         note("сканирую папку %s" % media_dir)
         items = media.scan(media_dir, problems)
         note("найдено файлов: %d" % len(items))
+        items, skipped = media.drop_cutouts(m, items)
+        if skipped:
+            note("пропущено фото cutout (не основные фото людей): %d" % skipped)
         same = os.path.abspath(media_dir) == os.path.abspath(os.path.join(out, "media"))
         link_mode = cfg["media_mode"] == "link" and not same
         if link_mode:
@@ -513,6 +635,9 @@ def main(argv=None):
         step("Картинки в форматах TIFF, BMP, HEIC и др.: преобразование в JPEG")
         render.PLAY, pi = media.make_images(items, media_dir, out, problems)
         note("преобразовано: %d" % pi)
+        step("Миниатюры фото для сеток (Pillow)")
+        render.THUMBS, tn = media.make_thumbs(items, media_dir, out, problems)
+        note("миниатюр: %d (новых %d)" % (len(render.THUMBS), tn))
         step("Видео и аудио: подготовка для плеера (ffmpeg)")
         pn = media.make_playable(items, media_dir, out, problems)
         note("подготовлено новых копий: %d" % pn)
@@ -526,7 +651,14 @@ def main(argv=None):
         note("файлов, привязанных к людям: %d" % len(rev))
         problems += mproblems
         render.SHOW_UNCONFIRMED = cfg["faces_unconfirmed"] != "hide"
-        names = faces.apply(m, items, rev, faces.read_aliases(os.path.join(project_dir, "name_aliases.csv") if project_dir else ""), render.SHOW_UNCONFIRMED)
+        fmap = faces.folder_map(m, items)
+        names = faces.apply(m, items, rev, faces.read_aliases(os.path.join(project_dir, "name_aliases.csv") if project_dir else ""), render.SHOW_UNCONFIRMED, fmap)
+        dm, dx = faces.doc_mentions(m, items, DOC_PAIRS, rev)
+        if dm or dx:
+            note("документов с упоминанием людей: предположений %d, точных (фамилия и все инициалы, тёзок нет) %d" % (dm, dx))
+        fg = faces.folder_guess(m, items, rev, fmap)
+        if fg:
+            note("файлов, привязанных к людям по имени папки (только в карточке файла): %d" % fg)
         if names:
             print("Лица (XMP): имён %d, сопоставлено с родословной %d, ждут подтверждения %d" % (
                 len(names), sum(1 for n in names if n["status"] == "подтверждено" or n["pid"]), len(faces.queue_rows(m, names))))
@@ -591,6 +723,8 @@ def main(argv=None):
         page("faces.html", render.page_faces, names, rev)
     for p in m.persons.values():
         page("people/%s.html" % p.id, render.page_person, p)
+        if getattr(p, "media_items", None) or getattr(p, "media_guess", None) or getattr(p, "doc_guess", None) or getattr(p, "media_amb", None):
+            page("people/%s_media.html" % p.id, render.page_person_media, p)
     for f in m.families.values():
         page("families/%s.html" % f.id, render.page_family, f)
     for p in m.places.values():
@@ -599,7 +733,7 @@ def main(argv=None):
         page("sources/%s.html" % s.id, render.page_source, s)
     step("Данные: таблицы CSV, model.json, поиск, карта, предпросмотры")
     note("таблицы CSV, model.json и данные поиска")
-    export_data(m, out, items)
+    export_data(m, out, items, rev)
     if has_map:
         note("данные карты")
         write(out, "data/map.js", "window.GS_MAP=%s;\nwindow.GS_OFFLINE=%s;\n" % (

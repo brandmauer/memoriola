@@ -4,8 +4,10 @@
 """
 import os
 import re
+import importlib
 import shutil
 import subprocess
+import sys
 
 from . import xmp
 
@@ -19,7 +21,7 @@ VIDEO = {"mp4", "webm", "mov", "avi", "mkv", "m4v", "mpg", "mpeg", "3gp", "3g2",
 DOC = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf", "odt", "ods", "djvu", "epub", "html", "htm",
        "md", "markdown", "csv", "tsv", "json", "xml", "kml", "kmz", "gpx", "log"}
 SKIP_NAMES = {"thumbs.db", "desktop.ini", ".ds_store", ".picasa.ini", "picasa.ini"}
-SKIP_DIRS = {"temp"}          # папки Temp и temp (любой регистр) при сканировании пропускаются
+SKIP_DIRS = {"temp"}          # папки Temp и temp (любой регистр) при сканировании пропускаются; папки с точкой в начале имени (.thumbnails, .git) пропускаются всегда
 SKIP_EXT = {"xmp", "ini", "db", "tmp", "bak", "lnk"}
 TYPE_LABEL = {"photo": "Фото", "video": "Видео", "audio": "Аудио", "doc": "Документы", "other": "Прочее"}
 
@@ -44,7 +46,7 @@ def scan(root, problems=None):
     items = []
     for dp, dn, fs in os.walk(root):
         for d in dn:
-            if d.casefold() in SKIP_DIRS:
+            if d.casefold() in SKIP_DIRS or d.startswith("."):
                 log("пропускаю папку %s" % os.path.join(dp, d))
         dn[:] = sorted(d for d in dn if not d.startswith(".") and d.casefold() not in SKIP_DIRS)
         for fn in sorted(fs):
@@ -111,6 +113,23 @@ def resolve(ref, by_path, by_name):
     return cand[0] if len(cand) == 1 else None
 
 
+def drop_cutouts(model, items):
+    """Фото, имя которых начинается с «cutout», пропускаются, если это не основное фото (_PRIM) какого-либо человека.
+    Возвращает (оставшиеся файлы, число пропущенных)."""
+    by_path = {it["path"].lower(): it for it in items}
+    by_name = {}
+    for it in items:
+        by_name.setdefault(it["name"].lower(), []).append(it)
+    prim = set()
+    for p in model.persons.values():
+        if getattr(p, "media_prim", ""):
+            it = resolve(p.media_prim, by_path, by_name)
+            if it:
+                prim.add(it["path"])
+    keep = [it for it in items if not (it["type"] == "photo" and it["name"].casefold().startswith("cutout") and it["path"] not in prim)]
+    return keep, len(items) - len(keep)
+
+
 def link(model, items):
     """Привязывает файлы к людям (person.media_items). Возвращает (обратная карта путь->люди, список замечаний)."""
     by_path = {it["path"].lower(): it for it in items}
@@ -119,10 +138,12 @@ def link(model, items):
         by_name.setdefault(it["name"].lower(), []).append(it)
     rev, problems = {}, []
     for p in model.persons.values():
-        p.media_items, seen = [], set()
+        p.media_items, p.media_guess, p.doc_guess, p.media_amb, seen = [], [], [], [], set()
         for ref in p.media:
             it = resolve(ref, by_path, by_name)
             if it is None:
+                if re.split(r"[\\/]", ref)[-1].casefold().startswith("cutout"):
+                    continue                  # пропущенный cutout: не ошибка
                 problems.append("%s: файл из GEDCOM не найден в папке media: %s" % (p, ref))
             elif it["path"] not in seen:
                 seen.add(it["path"])
@@ -249,6 +270,36 @@ def make_playable(items, src, out, problems):
     return n
 
 
+_PIP_TRIED = set()
+
+
+def _ensure(pkg, mod):
+    """Библиотека для преобразования картинок: если её нет, один раз пробует поставить через pip (нужен интернет)."""
+    def have():
+        try:
+            importlib.import_module(mod)
+            return True
+        except Exception:
+            return False
+    if have():
+        return True
+    if pkg in _PIP_TRIED:
+        return False
+    _PIP_TRIED.add(pkg)
+    log("нет библиотеки %s, пробую установить: pip install %s" % (pkg, pkg))
+    try:
+        ok = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", pkg],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        ok = False
+    importlib.invalidate_caches()
+    if ok and have():
+        log("  %s установлена" % pkg)
+        return True
+    log("  не удалось установить %s, поставьте вручную: pip install %s" % (pkg, pkg))
+    return False
+
+
 def _pil_convert(s, d):
     try:                                  # HEIC/HEIF: если установлен pillow-heif
         from pillow_heif import register_heif_opener
@@ -275,8 +326,12 @@ def make_images(items, src, out, problems):
     Возвращает словарь {путь файла: путь копии относительно сайта} и число созданных копий."""
     todo = [i for i in items if i["ext"] in IMG_CONVERT]
     play, n, ff, miss = {}, 0, shutil.which("ffmpeg"), 0
+    heif_miss = 0
     if todo:
         log("картинок для преобразования: %d (Pillow или ffmpeg)" % len(todo))
+        _ensure("pillow", "PIL")
+        if any(i["ext"] in ("heic", "heif") for i in todo):
+            _ensure("pillow-heif", "pillow_heif")        # без неё Pillow не читает HEIC/HEIF
     for k, it in enumerate(todo, 1):
         s = os.path.join(src, *it["path"].split("/"))
         rel = "play/" + it["path"] + ".jpg"
@@ -297,7 +352,14 @@ def make_images(items, src, out, problems):
                     os.remove(d)
                 try:
                     import PIL  # noqa: F401
-                    problems.append("%s: не удалось преобразовать в JPEG" % it["path"])
+                    if it["ext"] in ("heic", "heif"):
+                        try:
+                            import pillow_heif  # noqa: F401
+                            problems.append("%s: не удалось преобразовать в JPEG" % it["path"])
+                        except ImportError:
+                            heif_miss += 1
+                    else:
+                        problems.append("%s: не удалось преобразовать в JPEG" % it["path"])
                 except ImportError:
                     miss += 1
                 continue
@@ -306,6 +368,8 @@ def make_images(items, src, out, problems):
         it["play"] = rel
         it["viewable"] = True
         play[it["path"]] = rel
+    if heif_miss:
+        problems.append("HEIC/HEIF (%d шт.): нужна библиотека pillow-heif (pip install pillow-heif) или ffmpeg с поддержкой HEIC" % heif_miss)
     if miss:
         problems.append("Картинки для преобразования (%d шт.): нужна библиотека Pillow (pip install pillow) или ffmpeg в PATH" % miss)
     return play, n
@@ -337,3 +401,64 @@ def make_pdf_data(items, src, out):
             f.write("window.GS_PDFD=window.GS_PDFD||{};window.GS_PDFD[%s]=\"%s\";\n" % (__import__("json").dumps(it["path"]), b))
         n += 1
     return n
+
+
+THUMB_PX = 480              # длинная сторона миниатюры (сетка выдерживает экраны с двойной плотностью)
+THUMB_MIN = 160 * 1024      # файлы меньше этого размера миниатюры не получают: показываются как есть
+THUMB_EXT = {"jpg", "jpeg", "jfif", "png", "webp", "bmp", "dib", "tif", "tiff", "heic", "heif", "avif"}
+
+
+def _one_thumb(s, d):
+    from PIL import Image, ImageOps
+    Image.MAX_IMAGE_PIXELS = None
+    with Image.open(s) as im:
+        im.draft("RGB", (THUMB_PX * 2, THUMB_PX * 2))          # JPEG: быстрое чтение уменьшенной версии
+        im = ImageOps.exif_transpose(im) or im
+        if max(im.size) <= THUMB_PX:
+            return False
+        im.thumbnail((THUMB_PX, THUMB_PX), Image.LANCZOS)
+        alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+        if alpha:
+            im.convert("RGBA").save(d[:-4] + ".png", "PNG", optimize=True)
+        else:
+            im.convert("RGB").save(d, "JPEG", quality=82, optimize=True, progressive=True)
+    return True
+
+
+def make_thumbs(items, src, out, problems):
+    """Миниатюры фото для сеток (thumbs/<путь>.jpg, до 480 px): страницы грузят их вместо оригиналов, окно просмотра открывает оригинал.
+    Нужна библиотека Pillow; без неё сетки показывают оригиналы. Кэш по дате файла. Возвращает ({путь файла: путь миниатюры}, число новых)."""
+    todo = [i for i in items if i["type"] == "photo" and i["viewable"] and i["ext"] in THUMB_EXT and i["size"] >= THUMB_MIN]
+    if not todo:
+        return {}, 0
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        problems.append("Миниатюры фото (%d шт.): нужна библиотека Pillow (pip install pillow). Без неё сетки показывают оригиналы" % len(todo))
+        return {}, 0
+    from concurrent.futures import ThreadPoolExecutor
+    res, fresh = {}, [0]
+
+    def job(it):
+        s = os.path.join(out, *it["play"].split("/")) if it.get("play") else os.path.join(src, *it["path"].split("/"))
+        rel = "thumbs/" + it["path"] + ".jpg"
+        d = os.path.join(out, *rel.split("/"))
+        for x in (d, d[:-4] + ".png"):
+            if os.path.exists(x) and os.path.getsize(x) > 0 and int(os.stat(x).st_mtime) >= it["mtime"] - 2:
+                return it["path"], os.path.relpath(x, out).replace(os.sep, "/")
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        try:
+            if not _one_thumb(s, d):
+                return it["path"], None
+        except Exception:
+            problems.append("%s: миниатюра не создана" % it["path"])
+            return it["path"], None
+        fresh[0] += 1
+        x = d if os.path.exists(d) else d[:-4] + ".png"
+        return it["path"], os.path.relpath(x, out).replace(os.sep, "/")
+
+    with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 2)) as ex:
+        for path, rel in ex.map(job, todo):
+            if rel:
+                res[path] = rel
+    return res, fresh[0]

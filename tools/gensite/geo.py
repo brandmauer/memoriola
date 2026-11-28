@@ -34,14 +34,24 @@ def _tag(e):
 
 
 def _coords(text):
+    """Строка coordinates KML (lon,lat[,alt] через пробелы; допустимы пробелы после запятых) -> [(lat, lon)]."""
     pts = []
-    for tup in (text or "").split():
+    for tup in re.sub(r"\s*,\s*", ",", (text or "").strip()).split():
         parts = tup.split(",")
         try:
             pts.append((float(parts[1]), float(parts[0])))     # KML хранит lon,lat
         except (IndexError, ValueError):
             continue
     return pts
+
+
+def _gxcoord(text):
+    """gx:coord: «lon lat alt» через пробел -> (lat, lon) или None."""
+    p = (text or "").split()
+    try:
+        return (float(p[1]), float(p[0]))
+    except (IndexError, ValueError):
+        return None
 
 
 def _simplify(pts, n=250):
@@ -62,62 +72,173 @@ def _km(pts):
     return t
 
 
-def parse_kml(path):
-    """-> (точки [{name, lat, lon, folder, desc}], ошибки). Понимает .kml и .kmz, Folder, Point, линии и полигоны (берётся центр)."""
+_BAD_CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_BAD_AMP = re.compile(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)")
+
+
+def _xml_root(data):
+    """Байты -> корень XML. Терпимо к BOM, пробелам перед <?xml, любой кодировке (UTF-8, UTF-16, cp1251), &nbsp; и лишнему «&»."""
+    text = textio.decode_bytes(data).text.lstrip("\ufeff \t\r\n")
+    text = re.sub(r"^<\?xml[^>]*\?>", "", text)
+    text = _BAD_AMP.sub("&amp;", _BAD_CTRL.sub("", text))
+    return ET.fromstring(text)
+
+
+def _unzip_kml(data, base):
+    """KMZ -> байты основного .kml (doc.kml, иначе первый .kml)."""
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = [n for n in z.namelist() if n.lower().endswith(".kml")]
+        if not names:
+            return None
+        names.sort(key=lambda n: (n.lower() != "doc.kml", "/" in n, n.lower()))
+        return z.read(names[0])
+
+
+def _strip_tags(s):
+    return re.sub(r"<[^>]+>", "", s or "")
+
+
+def _kml_regex(text, base):
+    """Запасной разбор KML регулярными выражениями, если XML повреждён."""
     points, errors = [], []
+    for m in re.finditer(r"(?is)<Placemark\b.*?</Placemark>", text):
+        blk = m.group(0)
+        nm = re.search(r"(?is)<name[^>]*>(.*?)</name>", blk)
+        ds = re.search(r"(?is)<description[^>]*>(.*?)</description>", blk)
+        cs = []
+        for c in re.finditer(r"(?is)<coordinates[^>]*>(.*?)</coordinates>", blk):
+            cs += _coords(c.group(1))
+        if not cs:
+            continue
+        name = re.sub(r"(?is)<!\[CDATA\[(.*?)\]\]>", r"\1", nm.group(1)).strip() if nm else ""
+        desc = re.sub(r"(?is)<!\[CDATA\[(.*?)\]\]>", r"\1", ds.group(1)).strip() if ds else ""
+        pt = {"name": name or "Без названия", "lat": round(sum(c[0] for c in cs) / len(cs), 6), "lon": round(sum(c[1] for c in cs) / len(cs), 6),
+              "folder": "", "desc": desc}
+        if len(cs) > 1:
+            pt["line"] = _simplify(cs)
+        points.append(pt)
+    if points:
+        errors.append("%s: XML повреждён, метки прочитаны упрощённым способом" % base)
+    return points, errors
+
+
+def parse_kml(path):
+    """-> (точки [{name, lat, lon, folder, desc, line?}], ошибки). Понимает .kml и .kmz, Folder, Point, линии, полигоны, MultiGeometry, gx:Track.
+    Метка без имени получает название папки или «Без названия»."""
+    points, errors = [], []
+    base = os.path.basename(path)
     try:
         with open(path, "rb") as f:
             data = f.read()
         if path.lower().endswith(".kmz") or data[:2] == b"PK":
-            with zipfile.ZipFile(io.BytesIO(data)) as z:
-                name = next((n for n in z.namelist() if n.lower().endswith(".kml")), None)
-                if not name:
-                    return [], ["%s: в архиве нет .kml" % os.path.basename(path)]
-                data = z.read(name)
-        root = ET.fromstring(data)
-    except (OSError, ET.ParseError, zipfile.BadZipFile) as e:
-        return [], ["%s: не прочитан (%s)" % (os.path.basename(path), e)]
+            data = _unzip_kml(data, base)
+            if data is None:
+                return [], ["%s: в архиве нет .kml" % base]
+    except (OSError, zipfile.BadZipFile) as e:
+        return [], ["%s: не прочитан (%s)" % (base, e)]
+    try:
+        root = _xml_root(data)
+    except (ET.ParseError, ValueError) as e:
+        pts, errs = _kml_regex(textio.decode_bytes(data).text, base)
+        return pts, (errs if pts else ["%s: не прочитан (%s)" % (base, e)])
+
+    def kids(el, name):
+        return [c for c in el if _tag(c) == name]
+
+    def ext_desc(ch):
+        rows = []
+        for n in ch.iter():
+            if _tag(n) == "Data":
+                v = next((c.text for c in n if _tag(c) == "value" and c.text and c.text.strip()), "")
+                if v:
+                    rows.append("%s: %s" % (n.get("name") or "", v.strip()))
+            elif _tag(n) == "SimpleData" and n.text and n.text.strip():
+                rows.append("%s: %s" % (n.get("name") or "", n.text.strip()))
+        return "\n".join(rows)
 
     def walk(el, folder):
         for ch in el:
             t = _tag(ch)
             if t in ("Folder", "Document"):
                 nm = next((c.text for c in ch if _tag(c) == "name" and c.text), "")
-                walk(ch, nm.strip() or folder)
+                walk(ch, (nm or "").strip() or folder)
             elif t == "Placemark":
-                name = next((c.text.strip() for c in ch if _tag(c) == "name" and c.text), "")
-                desc = next((c.text.strip() for c in ch if _tag(c) == "description" and c.text), "")
-                cs = []
+                name = next((c.text.strip() for c in ch if _tag(c) == "name" and c.text and c.text.strip()), "")
+                desc = next((c.text.strip() for c in ch if _tag(c) == "description" and c.text and c.text.strip()), "") or ext_desc(ch)
+                cs, single = [], 0
                 for node in ch.iter():
-                    if _tag(node) == "coordinates":
-                        cs += _coords(node.text)
-                        if cs and _tag(node) == "coordinates":
-                            break
-                if not name or not cs:
-                    errors.append("%s: метка без имени или координат (%s)" % (os.path.basename(path), name or "без имени"))
+                    nt = _tag(node)
+                    if nt == "coordinates":
+                        got = _coords(node.text)
+                        cs += got
+                        single += 1 if len(got) == 1 else 2 if got else 0
+                    elif nt == "coord":
+                        g = _gxcoord(node.text)
+                        if g:
+                            cs.append(g)
+                            single += 2
+                if not cs:
+                    errors.append("%s: метка без координат (%s)" % (base, name or "без имени"))
                     continue
                 lat, lon = sum(c[0] for c in cs) / len(cs), sum(c[1] for c in cs) / len(cs)
                 if abs(lat) > 90 or abs(lon) > 180:
-                    errors.append("%s: неверные координаты у «%s»" % (os.path.basename(path), name))
+                    errors.append("%s: неверные координаты у «%s»" % (base, name or "без имени"))
                     continue
-                pt = {"name": name, "lat": round(lat, 6), "lon": round(lon, 6), "folder": folder, "desc": desc}
-                if len(cs) > 1:                                  # линия или контур: рисуется на карте
+                pt = {"name": name or folder or "Без названия", "lat": round(lat, 6), "lon": round(lon, 6), "folder": folder, "desc": desc}
+                if len(cs) > 1 and single > 1:                   # линия, контур или трек: рисуется на карте
                     pt["line"] = _simplify(cs)
                 points.append(pt)
 
     walk(root, "")
+    if _tag(root) == "Placemark":                        # корень без обёртки kml
+        holder = ET.Element("kml")
+        holder.append(root)
+        walk(holder, "")
+    if not points and not errors:
+        errors.append("%s: в файле нет меток, треков и маршрутов" % base)
     return points, errors
 
 
 def parse_gpx(path):
     """GPX -> (точки [{name, lat, lon, folder, desc, line?}], ошибки). Путевые точки (wpt) как есть; треки (trk) и маршруты (rte):
-    точка в начале, вся линия рисуется на карте, в описании длина и число точек."""
+    точка в начале, вся линия рисуется на карте, в описании длина и число точек. Работает с GPX 1.0 и 1.1, любой кодировкой."""
     points, errors = [], []
     base = os.path.basename(path)
     try:
         with open(path, "rb") as f:
-            root = ET.fromstring(f.read())
-    except (OSError, ET.ParseError) as e:
+            data = f.read()
+    except OSError as e:
+        return [], ["%s: не прочитан (%s)" % (base, e)]
+    try:
+        root = _xml_root(data)
+    except (ET.ParseError, ValueError) as e:
+        pts = []
+        text = textio.decode_bytes(data).text
+        for m in re.finditer(r"(?is)<wpt\b([^>]*)>(.*?)</wpt>", text):
+            la, lo = re.search(r'lat\s*=\s*["\']([^"\']+)', m.group(1)), re.search(r'lon\s*=\s*["\']([^"\']+)', m.group(1))
+            nm = re.search(r"(?is)<name[^>]*>(.*?)</name>", m.group(2))
+            try:
+                pts.append({"name": _strip_tags(nm.group(1)).strip() if nm else "Без названия", "lat": round(float(la.group(1)), 6),
+                            "lon": round(float(lo.group(1)), 6), "folder": "Путевые точки", "desc": ""})
+            except (AttributeError, ValueError):
+                continue
+        for m in re.finditer(r"(?is)<(trk|rte)\b[^>]*>(.*?)</\1>", text):
+            cs = []
+            for p in re.finditer(r'(?is)<(?:trkpt|rtept)\b[^>]*?lat\s*=\s*["\']([^"\']+)["\'][^>]*?lon\s*=\s*["\']([^"\']+)', m.group(2)):
+                try:
+                    cs.append((float(p.group(1)), float(p.group(2))))
+                except ValueError:
+                    continue
+            if cs:
+                nm = re.search(r"(?is)<name[^>]*>(.*?)</name>", m.group(2))
+                pt = {"name": _strip_tags(nm.group(1)).strip() if nm else ("Трек" if m.group(1).lower() == "trk" else "Маршрут"),
+                      "lat": round(cs[0][0], 6), "lon": round(cs[0][1], 6), "folder": "Треки" if m.group(1).lower() == "trk" else "Маршруты",
+                      "desc": "Длина около %.1f км, точек: %d" % (_km(cs), len(cs))}
+                if len(cs) > 1:
+                    pt["line"] = _simplify(cs)
+                pts.append(pt)
+        if pts:
+            return pts, ["%s: XML повреждён, данные прочитаны упрощённым способом" % base]
         return [], ["%s: не прочитан (%s)" % (base, e)]
 
     def txt(el, *names):
@@ -133,7 +254,7 @@ def parse_gpx(path):
             return None
         return (a, o) if abs(a) <= 90 and abs(o) <= 180 else None
 
-    for el in root:
+    for el in root.iter():
         t = _tag(el)
         if t == "wpt":
             c = ll(el)
@@ -162,6 +283,8 @@ def parse_gpx(path):
             if len(cs) > 1:
                 pt["line"] = _simplify(cs)
             points.append(pt)
+    if not points and not errors:
+        errors.append("%s: в файле нет точек, треков и маршрутов" % base)
     return points, errors
 
 

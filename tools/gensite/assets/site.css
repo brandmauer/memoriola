@@ -218,7 +218,7 @@ h2.gh,.gh{scroll-margin-top:84px}
 .hd>.lg{display:none}
 .hd>a span{display:none}
 .hd>a{flex:1 1 0;justify-content:center;padding:8px 4px}
-.ev td:nth-child(4){display:none}
+.ev4 td:nth-child(3){display:none}
 .st{left:12px;right:12px;width:auto}
 }
 
@@ -513,3 +513,63 @@ body[data-theme=graphite]{color-scheme:dark}
 /* ---- этап 31: точки KML, KMZ, GPX ведут на карту «Места» ---- */
 #mp svg.kl{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
 a.pml{display:block;color:inherit}a.pml:hover{background:var(--hv);color:var(--tx)}
+
+/* ---- этап 34: поиск и события на телефоне ---- */
+.sbox>*{flex:none}
+.sbox .in.sq{box-sizing:border-box;height:44px;min-height:44px}
+.sbox>.sres{flex:1 1 auto;min-height:120px;margin-top:0;box-sizing:border-box;width:100%;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:var(--r);padding:0 12px 8px}
+.sres .sh:first-child{margin-top:10px}
+.sres .pad{padding:12px 0}
+}
+
+/* шапка карточки человека: колонка с именем не схлопывается, на телефоне кнопка уходит на новую строку */
+.ph>div{min-width:12em}
+@media(max-width:900px){.ph{flex-wrap:wrap}.ph .bt{flex:1 1 100%;justify-content:center}}
+
+/* события: дата второй строкой под названием */
+.ev .evd{white-space:normal;color:var(--tx);margin-top:2px}
+
+/* ---- этап 35: папки медиа, поиск выше ---- */
+.cgh{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none;margin:14px 0 8px}
+.cgh .chv{flex:none;width:16px;height:16px;transition:transform .15s;transform:rotate(90deg)}
+.cg.shut .chv{transform:none}
+.cg.shut .cgb{display:none}
+.cg.hid{display:none!important}
+.frow{display:flex;align-items:center;gap:8px;padding:4px 0}
+.frow.off .nm{color:var(--mu);text-decoration:line-through}
+.frow .ib{flex:none}
+.ov:has(.dl.search){align-items:flex-start;padding-top:clamp(12px,6vh,64px);padding-bottom:12px}
+.dl.search{max-height:calc(100dvh - clamp(12px,6vh,64px) - 12px)}
+
+/* ---- этап 36 ---- */
+a.ib{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.ib .chv{width:16px;height:16px}
+.rt iframe{display:block;width:100%;max-width:100%;border:1px solid var(--ln);border-radius:var(--rs);background:var(--pn)}
+
+/* этап 37: окно файла, текст с отступами и абзацами */
+.mv-view.tx{padding:clamp(22px,4.5vw,52px) clamp(22px,6vw,76px)}
+.mv-view.tx .pv{max-width:74ch;margin:0 auto}
+.mv-view.tx .pv.pk{max-width:780px}
+.pv.rt{line-height:1.75}.pv.rt p{margin:0 0 1.15em}.pv.rt h1,.pv.rt h2,.pv.rt h3{margin:1.4em 0 .6em;line-height:1.3}.pv.rt ul,.pv.rt ol{margin:.5em 0 1.1em;padding-left:1.4em}
+.pv.rt>:first-child{margin-top:0}.pv.rt>:last-child{margin-bottom:0}
+.pv .raw{white-space:pre-wrap;word-break:break-word;font:.85em/1.5 ui-monospace,Consolas,monospace;margin:12px 0 0}
+.pv.pk .pm{padding:12px 8px}.pv.pk .k{margin-bottom:6px}
+.mv-view.frm{padding:clamp(10px,2vw,22px)}
+.mv-view.frm iframe{border:1px solid var(--ln);border-radius:var(--rs)}
+.k.fk{margin:16px 0 8px;color:var(--mu)}
+/* события: столбцы 1 и 2 шире и дальше друг от друга, столбец 3 уже и с меньшим отступом справа */
+table.ev4{table-layout:fixed}
+.ev4 td:nth-child(1){width:34%;padding-right:18px}
+.ev4 td:nth-child(2){width:30%;padding-right:18px}
+.ev4 td:nth-child(3){width:36%;padding-right:2px;overflow-wrap:anywhere}
+@media(max-width:900px){.ev4 td:nth-child(1),.ev4 td:nth-child(2){padding-right:10px}}
+
+/* фильтры файлов в окне поиска */
+.sbox select.in.sl{display:block;width:100%;height:40px;min-height:40px;padding:0 8px;background:var(--pn);margin:0 0 4px}
+.sbox .ch.more{display:block;width:100%;margin:10px 0 0}
+
+/* ---- предки и потомки: потомки слева, зеркально ---- */
+.ps.dn{margin-left:0;margin-right:32px}
+.pb.hd::before{content:"";position:absolute;right:100%;top:50%;width:16px;border-top:1.5px solid var(--ln)}
+.ps.dn>.pd::before{left:auto;right:-16px}
+.ps.dn>.pd::after{left:auto;right:-16px;border-left:0;border-right:1.5px solid var(--ln)}

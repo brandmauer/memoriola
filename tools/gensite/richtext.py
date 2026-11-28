@@ -6,10 +6,12 @@ from html.parser import HTMLParser
 ALLOWED = {"p", "br", "b", "strong", "i", "em", "u", "s", "del", "ul", "ol", "li", "a", "h1", "h2", "h3", "h4", "h5", "h6",
            "blockquote", "code", "pre", "hr", "table", "thead", "tbody", "tr", "th", "td", "span", "div", "img", "sub", "sup"}
 VOID = {"br", "hr", "img"}
-DROP_CONTENT = {"script", "style", "iframe", "object", "embed", "template"}
+DROP_CONTENT = {"script", "style", "object", "embed", "template"}
+SANDBOX = "allow-scripts allow-same-origin allow-popups allow-presentation allow-forms"   # iframe без права управлять внешней страницей
+_DIM = re.compile(r"^\d{1,4}(?:%|px)?$")
 ATTRS = {"a": {"href", "title"}, "img": {"src", "alt", "title", "width", "height"}}
 _SAFE_URL = re.compile(r"^(?:https?:|mailto:|[^:]*$)", re.I)
-_HTML_HINT = re.compile(r"<\s*/?\s*(p|br|b|i|u|em|strong|ul|ol|li|a|h[1-6]|blockquote|table|div|span|img)\b", re.I)
+_HTML_HINT = re.compile(r"<\s*/?\s*(p|br|b|i|u|em|strong|ul|ol|li|a|h[1-6]|blockquote|table|div|span|img|iframe)\b", re.I)
 
 
 def _url_ok(u):
@@ -22,7 +24,25 @@ class _Clean(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.out, self.stack, self.skip = [], [], 0
 
+    def _iframe(self, attrs):
+        a = {k: (v or "").strip() for k, v in attrs}
+        src = a.get("src", "")
+        if not re.match(r"^https?://", src, re.I) or not _url_ok(src):       # только http и https, без javascript: и data:
+            self.skip += 1
+            return
+        w = a.get("width") if _DIM.match(a.get("width", "")) else "100%"
+        h = a.get("height") if _DIM.match(a.get("height", "")) else "400"
+        t = ' title="%s"' % html.escape(a["title"], quote=True) if a.get("title") else ""
+        fs = " allowfullscreen" if "allowfullscreen" in a else ""
+        self.out.append('<iframe src="%s" width="%s" height="%s"%s loading="lazy" sandbox="%s" referrerpolicy="no-referrer-when-downgrade"%s></iframe>' % (
+            html.escape(src, quote=True), w, h, t, SANDBOX, fs))
+        self.skip += 1                                                       # вложенное содержимое iframe не выводится
+        self.iframe = getattr(self, "iframe", 0) + 1
+
     def handle_starttag(self, tag, attrs):
+        if tag == "iframe" and not self.skip:
+            self._iframe(attrs)
+            return
         if tag in DROP_CONTENT:
             self.skip += 1
             return
@@ -41,6 +61,9 @@ class _Clean(HTMLParser):
             self.stack.append(tag)
 
     def handle_endtag(self, tag):
+        if tag == "iframe":
+            self.skip = max(0, self.skip - 1)
+            return
         if tag in DROP_CONTENT:
             self.skip = max(0, self.skip - 1)
             return

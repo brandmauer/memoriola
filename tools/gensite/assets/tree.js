@@ -13,7 +13,7 @@
   box.hidden = false;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); }
-  function years(a) { return (a[2] || '…') + ' — ' + (a[3] || '…'); }
+  function years(a) { return (a[2] || '…') + '–' + (a[3] || '…'); }
   function av(a, cls) {       // фото, лицо с фото (метка XMP) или силуэт
     if (!a[4] && a[9]) {
       var d = el('div', 'sil pf fc ' + cls); d.style.backgroundImage = 'url(' + a[9][0] + ')'; d.style.backgroundSize = a[9][1] + '% auto'; d.style.backgroundPosition = a[9][2] + '% ' + a[9][3] + '%'; return d;

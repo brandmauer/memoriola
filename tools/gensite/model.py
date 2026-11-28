@@ -43,7 +43,7 @@ def ru_type(s):
 
 _ORDER_FIRST = {"BIRT", "CHR", "BAPM"}
 _ORDER_LAST = {"DEAT", "CREM", "BURI"}
-_PREFIX = [("INT", ""), ("ABT", "около "), ("CAL", "вычислено: "), ("EST", "предположительно "), ("BEF", "до "), ("AFT", "после ")]
+_PREFIX = [("INT", ""), ("ABT", "около "), ("CAL", "вычислено: "), ("EST", ""), ("BEF", "до "), ("AFT", "после ")]
 _ONE = re.compile(r"^(?:(\d{1,2})\s+)?(?:([A-Za-z]{3})\s+)?(\d{3,4})(?:/\d{1,4})?$")
 
 
@@ -95,14 +95,14 @@ def _parse_en(raw):
     if m and _one(m.group(1)):
         a = _one(m.group(1))
         return {"raw": raw, "disp": "по %s%s" % (a[0], cal), "key": a[1], "year": a[1][0]}
-    pre = ""
+    pre, est = "", False
     for tag, word in _PREFIX:
         if u.startswith(tag + " "):
-            pre, u = word, u[len(tag) + 1:]
+            pre, u, est = word, u[len(tag) + 1:], tag == "EST"
             break
     a = _one(u)
     if a:
-        return {"raw": raw, "disp": pre + a[0] + cal, "key": a[1], "year": a[1][0]}
+        return {"raw": raw, "disp": pre + a[0] + cal + (" (?)" if est else ""), "key": a[1], "year": a[1][0]}
     return out
 
 
@@ -175,6 +175,11 @@ def _prim(node):
     return node.val("_PRIM").upper() == "Y" or any(c.val("_PRIM").upper() == "Y" for c in node.children)
 
 
+def _is_sort(node):
+    """Служебная запись Webtrees «1 EVEN @M1@ / 2 TYPE _WT_OBJE_SORT»: порядок медиа, а не событие."""
+    return node.tag == "EVEN" and node.val("TYPE").strip().upper() == "_WT_OBJE_SORT"
+
+
 def _notes(node):
     return [c for c in node.children if c.tag in ("NOTE", "SNOTE")]
 
@@ -215,13 +220,13 @@ class Person:
         for n in node.all("OBJE"):
             f = model.objects.get(n.value) if n.is_ref() else n.val("FILE")
             refs.append((n.value if n.is_ref() else "", f, _prim(n) or (n.is_ref() and n.value in model.obj_prim)))
-        order = [n.value for n in node.children if n.tag == "_WT_OBJE_SORT" and n.is_ref()]   # порядок, заданный в Webtrees
+        order = [n.value for n in node.children if n.is_ref() and (n.tag == "_WT_OBJE_SORT" or _is_sort(n))]   # порядок, заданный в Webtrees
         refs.sort(key=lambda r: order.index(r[0]) if r[0] in order else len(order))
         self.media = [f for _, f, _p in refs if f]
         self.media_prim = next((f for _, f, pr in refs if f and pr), "")
         self.events = []
         for ch in node.children:
-            if ch.tag in EVENTS:
+            if ch.tag in EVENTS and not _is_sort(ch):
                 self.events.append(Event(ch.tag, ch, model, self))
         self.events.sort(key=lambda e: (0 if e.tag in _ORDER_FIRST else 2 if e.tag in _ORDER_LAST else 1,
                                         e.date["key"] or (9999, 0, 0)))
@@ -260,7 +265,7 @@ class Person:
         b, d = self.birth, self.death
         by = b.date["year"] if b and b.date["year"] else None
         dy = d.date["year"] if d and d.date["year"] else None
-        return "%s — %s" % (by or "…", dy or "…")
+        return "%s–%s" % (by or "…", dy or "…")
 
     def sort_key(self):
         return (_sort_name(self.surname) or "я" * 3, _sort_name(self.given), self.id)
@@ -276,7 +281,7 @@ class Family:
         self.children = []
         self.notes = [t for t in (model.note_text(n) for n in _notes(node)) if t]
         self.cites = [model.cite(c, self) for c in node.all("SOUR")]
-        self.events = [Event(ch.tag, ch, model, self) for ch in node.children if ch.tag in EVENTS]
+        self.events = [Event(ch.tag, ch, model, self) for ch in node.children if ch.tag in EVENTS and not _is_sort(ch)]
 
     def __str__(self):
         return self.id

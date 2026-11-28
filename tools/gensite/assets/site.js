@@ -54,7 +54,7 @@
     dl.className = 'dl ' + (cls || ''); dl.textContent = '';
     var x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Закрыть'); x.onclick = closeModal;
     var db = el('div', 'db'); db.appendChild(node);
-    if (/\bsearch\b/.test(cls || '')) { var sh0 = el('div', 'dh'); sh0.appendChild(el('div', 'ttl', 'Поиск')); sh0.appendChild(x); dl.appendChild(sh0); }
+    if (/\bsearch\b/.test(cls || '')) { var sh0 = el('div', 'dh'); sh0.appendChild(el('div', 'ttl', /\bfolders\b/.test(cls) ? 'Папки медиа' : 'Поиск')); sh0.appendChild(x); dl.appendChild(sh0); }
     else if (/\bdoc\b/.test(cls || '')) { var dh = el('div', 'dh'); dh.appendChild(x); dl.appendChild(dh); } else dl.appendChild(x);
     dl.appendChild(db); ov.classList.add('on'); document.body.classList.add('noscroll'); onClose = cb || null;
   }
@@ -82,11 +82,19 @@
       if (!d) { node.className = 'pv mu'; node.textContent = 'Предпросмотр недоступен. Откройте файл кнопкой справа.'; return; }
       if (d.k === 'md') { node.className = 'pv rt'; node.innerHTML = d.h; }
       else if (d.k === 'kml') {
-        node.className = 'pv'; node.appendChild(el('div', 'k', 'Точки · ' + d.p.length));
+        node.className = 'pv pk';
+        var tot = d.n || d.p.length;
+        node.appendChild(el('div', 'k', 'Объектов · ' + tot + (d.l ? ' (линий и треков: ' + d.l + ')' : '')));
+        if (tot > d.p.length) node.appendChild(el('div', 'mu sm', 'Показаны первые ' + d.p.length + '. Все объекты видны на карте «Места».'));
+        if (d.e) node.appendChild(el('div', 'mu sm', d.e));
+        if (!d.p.length) {
+          node.appendChild(el('div', 'mu', 'В файле не найдено точек, треков и маршрутов.'));
+          if (d.t) node.appendChild(el('pre', 'raw', d.t));
+        }
         d.p.forEach(function (p, i) {   // каждая точка ведёт на карту «Места»: видны все точки файла, выбранная открыта
           var b = el('a', 'pm pml'); b.href = base + 'places.html?kml=' + encodeURIComponent(path) + '&k=' + i;
           b.appendChild(el('div', 'nm', p[0] || 'Без названия'));
-          b.appendChild(el('div', 'mu sm', (p[3] ? p[3] + ' · ' : '') + p[1] + ', ' + p[2]));
+          b.appendChild(el('div', 'mu sm', (p[3] ? p[3] + ' · ' : '') + p[1] + ', ' + p[2] + (p[5] && p[5].length > 1 ? ' · линия, точек: ' + p[5].length : '')));
           if (p[4]) b.appendChild(el('div', 'pd2', p[4]));
           node.appendChild(b);
         });
@@ -296,7 +304,7 @@
   var qb = document.getElementById('qb');
   function openSearch() {
     var D = window.SEARCH; if (!D) return false;
-    var f = { q: '', scope: 'all', sex: '', from: '', to: '', photo: false, mt: '' };
+    var f = { q: '', scope: 'all', sex: '', from: '', to: '', photo: false, mt: '', link: '', col: '', yf: '', yt: '', sort: '', lim: 40 };
     var box = el('div', 'sbox'), inp = el('input', 'in sq'), scopes = el('div', 'chips'), flt = el('div', 'flt'), res = el('div', 'sres');
     inp.type = 'search'; inp.placeholder = 'Имя, фамилия, место, файл'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Поиск');
     box.appendChild(inp); box.appendChild(scopes); box.appendChild(flt); box.appendChild(res);
@@ -319,7 +327,24 @@
       }
       if (f.scope === 'media') {
         var h = grp('Тип', 'g3');
-        [['', 'все'], ['photo', 'фото'], ['video', 'видео'], ['audio', 'аудио'], ['doc', 'документы']].forEach(function (s) { chip(h, s[1], f.mt === s[0], function () { f.mt = s[0]; filters(); run(); }); });
+        [['', 'все'], ['photo', 'фото'], ['video', 'видео'], ['audio', 'аудио'], ['doc', 'документы']].forEach(function (s) { chip(h, s[1], f.mt === s[0], function () { f.mt = s[0]; f.lim = 40; filters(); run(); }); });
+        var lk = grp('Привязка к людям', 'g2');
+        [['', 'любые'], ['yes', 'привязаны'], ['no', 'без привязки'], ['faces', 'неопознанные лица']].forEach(function (s) { chip(lk, s[1], f.link === s[0], function () { f.link = s[0]; f.lim = 40; filters(); run(); }); });
+        var cols = {}, yrs = false; D.media.forEach(function (x) { cols[x[3] || '\u0001'] = 1; if (x[9]) yrs = true; });
+        var cn = Object.keys(cols).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+        if (cn.length > 1) {
+          flt.appendChild(el('div', 'k fh', 'Коллекция'));
+          var sl = el('select', 'in sl'); sl.setAttribute('aria-label', 'Коллекция');
+          [['', 'все коллекции']].concat(cn.map(function (c) { return [c, c === '\u0001' ? '(корень папки media)' : c]; })).forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if (f.col === o[0]) op.selected = true; sl.appendChild(op); });
+          sl.onchange = function () { f.col = sl.value; f.lim = 40; run(); }; flt.appendChild(sl);
+        }
+        if (yrs) {
+          var yy = grp('Год съёмки', 'g2 yrs'), ya = el('input', 'in yr'), yb = el('input', 'in yr'); ya.placeholder = 'от'; yb.placeholder = 'до'; ya.value = f.yf; yb.value = f.yt; ya.inputMode = yb.inputMode = 'numeric';
+          ya.setAttribute('aria-label', 'Год съёмки от'); yb.setAttribute('aria-label', 'Год съёмки до');
+          ya.oninput = function () { f.yf = ya.value; f.lim = 40; run(); }; yb.oninput = function () { f.yt = yb.value; f.lim = 40; run(); }; yy.appendChild(ya); yy.appendChild(yb);
+        }
+        var so = grp('Порядок', 'g3');
+        [['', 'по названию'], ['year', 'по году'], ['size', 'по размеру']].forEach(function (s) { chip(so, s[1], f.sort === s[0], function () { f.sort = s[0]; filters(); run(); }); });
       }
     }
     function match(hay) { var t = norm(f.q).split(/\s+/).filter(Boolean); hay = norm(hay); return t.every(function (w) { return hay.indexOf(w) > -1; }); }
@@ -331,7 +356,7 @@
     function head(t) { res.appendChild(el('div', 'k sh', t)); }
     function run() {
       res.textContent = '';
-      var any = f.q.trim() || f.sex || f.from || f.to || f.photo || f.mt;
+      var any = f.q.trim() || f.sex || f.from || f.to || f.photo || f.mt || (f.scope === 'media' && (f.link || f.col || f.yf || f.yt));
       if (!any) { res.appendChild(el('div', 'mu sm pad', 'Начните вводить или выберите фильтры.')); return; }
       var shown = 0, LIM = 40;
       if (f.scope === 'all' || f.scope === 'people') {
@@ -358,14 +383,34 @@
         if (Sx.length) { head('Источники · ' + Sx.length); Sx.slice(0, LIM).forEach(function (x) { res.appendChild(row(base + x[2], null, x[1], '', x[3] + ' упом.')); shown++; }); }
       }
       if ((f.scope === 'all' || f.scope === 'media') && !f.sex && !f.from && !f.to && !f.photo) {
-        var Mx = D.media.filter(function (x) { return (!f.q.trim() || match(x[0] + ' ' + x[3] + ' ' + (x[4] || ''))) && (!f.mt || x[2] === f.mt); });
-        if (Mx.length) { head('Файлы · ' + Mx.length); Mx.slice(0, LIM).forEach(function (x) {
-          var it = [{ url: new URL(base + x[1], location.href).href, name: x[0], type: x[2], size: '', group: x[3], people: [], path: x[5] || '', pdfd: x[6] || '' }];
-          res.appendChild(row(base + x[1], null, x[0], x[3], x[2], function () { openViewer(it, 0); })); shown++; }); }
+        var Mx = D.media.filter(function (x) {
+          if (f.q.trim() && !match(x[0] + ' ' + x[3] + ' ' + (x[4] || '') + ' ' + (x[7] || ''))) return false;
+          if (f.mt && x[2] !== f.mt) return false;
+          if (f.scope === 'media') {
+            if (f.link === 'yes' && !x[11]) return false;
+            if (f.link === 'no' && x[11]) return false;
+            if (f.link === 'faces' && !x[8]) return false;
+            if (f.col && (x[3] || '\u0001') !== f.col) return false;
+            if (f.yf && !(x[9] >= +f.yf)) return false;
+            if (f.yt && !(x[9] && x[9] <= +f.yt)) return false;
+          }
+          return true;
+        });
+        if (f.sort === 'year') Mx.sort(function (a, b) { return (b[9] || 0) - (a[9] || 0); });
+        else if (f.sort === 'size') Mx.sort(function (a, b) { return (b[10] || 0) - (a[10] || 0); });
+        var lim = f.scope === 'media' ? f.lim : LIM;
+        if (Mx.length) {
+          head('Файлы · ' + Mx.length);
+          Mx.slice(0, lim).forEach(function (x) {
+            var it = [{ url: new URL(base + x[1], location.href).href, name: x[0], type: x[2], size: '', group: x[3], people: [], path: x[5] || '', pdfd: x[6] || '' }];
+            res.appendChild(row(base + x[1], null, x[0], [x[3], x[7]].filter(Boolean).join(' · '), x[2], function () { openViewer(it, 0); })); shown++;
+          });
+          if (Mx.length > lim) { var mb = el('button', 'ch more', 'Показать ещё ' + Math.min(40, Mx.length - lim)); mb.onclick = function () { f.lim += 40; run(); }; res.appendChild(mb); }
+        }
       }
       if (!shown) res.appendChild(el('div', 'mu sm pad', 'Ничего не найдено.'));
     }
-    inp.addEventListener('input', function () { f.q = inp.value; run(); });
+    inp.addEventListener('input', function () { f.q = inp.value; f.lim = 40; run(); });
     filters(); run(); openModal(box, 'search'); inp.focus();
     return true;
   }
@@ -506,4 +551,50 @@
   var rows = Array.prototype.slice.call(box.querySelectorAll('a.sp')); if (rows.length <= 8) return;
   for (var i = rows.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = rows[i]; rows[i] = rows[j]; rows[j] = t; }
   rows.forEach(function (r, k) { r.hidden = k >= 8; box.appendChild(r); });
+})();
+
+(function () {   // «Медиа»: папки сворачиваются по щелчку на названии, список папок с переходом и видимостью
+  'use strict';
+  var pn = document.getElementById('mpn'); if (!pn) return;
+  var KEY = 'gensite.fold', hid = {};
+  try { (JSON.parse(localStorage.getItem(KEY) || '[]') || []).forEach(function (n) { hid[n] = 1; }); } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(Object.keys(hid))); } catch (e) {} }
+  function all() { return Array.prototype.slice.call(pn.querySelectorAll('.cg[data-col]')); }
+  function shut(g, v) { g.classList.toggle('shut', v); var h = g.querySelector('.cgh'); if (h) h.setAttribute('aria-expanded', v ? 'false' : 'true'); }
+  function paint() { all().forEach(function (g) { g.classList.toggle('hid', !!hid[g.getAttribute('data-col')]); }); }
+  pn.addEventListener('click', function (e) { var h = e.target.closest ? e.target.closest('.cgh') : null; if (h) shut(h.parentNode, !h.parentNode.classList.contains('shut')); });
+  pn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('cgh')) { e.preventDefault(); e.target.click(); } });
+  paint();
+  var fb = pn.querySelector('[data-fb]'); if (!fb || !window.GS_MODAL) return;
+  fb.addEventListener('click', function () {
+    var box = document.createElement('div'), names = [], cnt = {};
+    all().forEach(function (g) {
+      var n = g.getAttribute('data-col'), c = parseInt((g.querySelector('.cgh [data-c0]') || {}).textContent, 10) || 0;
+      if (!(n in cnt)) { cnt[n] = 0; names.push(n); } cnt[n] += c;
+    });
+    names.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    var top = document.createElement('div'); top.className = 'fg g2';
+    [['Развернуть все', false], ['Свернуть все', true]].forEach(function (s) { var b = document.createElement('button'); b.type = 'button'; b.className = 'ch'; b.textContent = s[0]; b.onclick = function () { all().forEach(function (g) { shut(g, s[1]); }); }; top.appendChild(b); });
+    box.appendChild(top);
+    names.forEach(function (n) {
+      var row = document.createElement('div'), eye = document.createElement('button'), a = document.createElement('a'), c = document.createElement('span');
+      row.className = 'ls frow'; eye.type = 'button'; eye.className = 'ib'; eye.setAttribute('aria-label', 'Показать или скрыть папку');
+      function icon() { eye.innerHTML = hid[n] ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2.1-2.7 3.3M6.6 7.6C4.6 9 3.4 10.9 2.5 12c1 1.800 4.500 6 9.500 6 1.500 0 2.800-.4 4-.9"/></svg>' : '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.500 12C3.500 10.200 7 6 12 6s8.500 4.200 9.500 6c-1 1.800-4.500 6-9.500 6S3.500 13.800 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg>'; row.classList.toggle('off', !!hid[n]); }
+      icon(); eye.onclick = function () { if (hid[n]) delete hid[n]; else hid[n] = 1; save(); paint(); icon(); };
+      a.href = '#'; a.className = 'gr nm'; a.textContent = n;
+      a.onclick = function (ev) {
+        ev.preventDefault(); delete hid[n]; save(); paint(); window.GS_MODAL.close();
+        var g = all().filter(function (x) { return x.getAttribute('data-col') === n; })[0]; if (g) { shut(g, false); g.scrollIntoView({ block: 'start' }); }
+      };
+      c.className = 'mu sm'; c.textContent = cnt[n];
+      row.appendChild(eye); row.appendChild(a); row.appendChild(c); box.appendChild(row);
+    });
+    window.GS_MODAL.open(box, 'search folders');
+  });
+})();
+
+(function () {   // «Предки и потомки»: на узком экране прокрутить так, чтобы был виден сам человек
+  document.querySelectorAll('.pw3').forEach(function (w) {
+    var b = w.querySelector('.rt0'); if (b && w.scrollWidth > w.clientWidth) w.scrollLeft += b.getBoundingClientRect().left - w.getBoundingClientRect().left - 12;
+  });
 })();

@@ -107,8 +107,6 @@ class Kml(unittest.TestCase):
         self.assertTrue(geo.load_offline([None])["placeholder"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class Convert(unittest.TestCase):
@@ -158,3 +156,75 @@ class DocConv(unittest.TestCase):
         h = richtext.render_md("| А | Б |\n| --- | --- |\n| 1 | 2 |")
         self.assertIn("<th>А</th>", h)
         self.assertIn("<td>2</td>", h)
+
+
+class GeoRobust(unittest.TestCase):
+    def _parse(self, name, data):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, name)
+        with open(p, "wb") as f:
+            f.write(data)
+        return geo.parse_geo(p)
+
+    def test_kml_noname_spaces_gxtrack_bom(self):
+        kml = ("\n \ufeff<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\" xmlns:gx=\"http://www.google.com/kml/ext/2.2\"><Document>"
+               "<Placemark><Point><coordinates>37.6, 55.7, 0</coordinates></Point></Placemark>"
+               "<Placemark><name>Трек &amp; AT&T</name><gx:Track><gx:coord>37.1 55.1 0</gx:coord><gx:coord>37.2 55.2 0</gx:coord></gx:Track></Placemark>"
+               "</Document></kml>").encode("utf-8")
+        pts, _ = self._parse("a.kml", kml)
+        self.assertEqual(len(pts), 2)
+        self.assertEqual(pts[0]["name"], "Без названия")
+        self.assertAlmostEqual(pts[0]["lat"], 55.7)
+        self.assertEqual(len(pts[1]["line"]), 2)
+
+    def test_gpx_cp1251_and_broken_kml(self):
+        gpx = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><gpx><wpt lat=\"55\" lon=\"37\"><name>Тёст</name></wpt></gpx>".encode("cp1251")
+        pts, _ = self._parse("a.gpx", gpx)
+        self.assertEqual(pts[0]["name"], "Тёст")
+        pts, err = self._parse("b.kml", "<kml><Placemark><name>Ок</name><Point><coordinates>30,50</coordinates></Point></Placemark><Placemark><name>x</kml>".encode("utf-8"))
+        self.assertEqual(pts[0]["name"], "Ок")
+        self.assertTrue(err)
+
+    def test_est_date(self):
+        self.assertEqual(model.parse_date("EST 1850")["disp"], "1850 (?)")
+
+
+class DotFolders(unittest.TestCase):
+    def test_scan_skips_dot_folders(self):
+        from gensite import media
+        d = tempfile.mkdtemp()
+        for rel in ("a.txt", ".hid/b.txt", "x/.cache/c.txt", "x/d.txt", ".hid/deep/e.txt"):
+            full = os.path.join(d, *rel.split("/"))
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            open(full, "w").write("1")
+        self.assertEqual([i["path"] for i in media.scan(d)], ["a.txt", "x/d.txt"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Thumbs(unittest.TestCase):
+    def test_make_thumbs(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("нет Pillow")
+        from gensite import media
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as out:
+            import random
+            r = random.Random(1)
+            im = Image.new("RGB", (1600, 1200))
+            im.putdata([(r.randrange(256), r.randrange(256), r.randrange(256)) for _ in range(1600 * 1200)])
+            im.save(os.path.join(src, "big.jpg"), quality=95)
+            Image.new("RGB", (50, 50)).save(os.path.join(src, "small.jpg"))
+            items = media.scan(src)
+            problems = []
+            th, n = media.make_thumbs(items, src, out, problems)
+            self.assertEqual(n, 1)
+            self.assertEqual(list(th), ["big.jpg"])
+            with Image.open(os.path.join(out, *th["big.jpg"].split("/"))) as t:
+                self.assertEqual(max(t.size), media.THUMB_PX)
+            th2, n2 = media.make_thumbs(items, src, out, problems)
+            self.assertEqual((n2, list(th2)), (0, ["big.jpg"]))            # кэш: второй запуск ничего не пересоздаёт
+            self.assertEqual(problems, [])

@@ -12,7 +12,7 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "tools", "gensite")
-ORDER = ["textio", "gedcom", "richtext", "docconv", "xmp", "model", "media", "faces", "geo", "render", "plugins"]
+ORDER = ["textio", "gedcom", "richtext", "docconv", "xmp", "model", "media", "faces", "offmap", "mapfetch", "geocode", "geo", "render", "plugins"]
 
 
 def rd(path):

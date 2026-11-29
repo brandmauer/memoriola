@@ -9,7 +9,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 
-from . import textio
+from . import mapfetch, offmap, textio
 
 CATS = {"b": ("Рождения", "#2F6DB5"), "r": ("Жительство", "#C2761B"), "m": ("Браки", "#C23B6B"),
         "d": ("Захоронения", "#5F6B7A"), "o": ("Другое", "#3A8C5C")}
@@ -303,6 +303,41 @@ def parse_geo(path):
     return [dict(p) for p in pts], list(errs)
 
 
+@functools.lru_cache(maxsize=64)
+def _title_cached(path, mtime):
+    base = os.path.splitext(os.path.basename(path))[0]
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+        if path.lower().endswith(".kmz") or data[:2] == b"PK":
+            data = _unzip_kml(data, base)
+        root = _xml_root(data)
+    except (OSError, zipfile.BadZipFile, ET.ParseError, ValueError, TypeError):
+        return base
+    def own(el):
+        return next((c.text.strip() for c in el if _tag(c) == "name" and c.text and c.text.strip()), "")
+    if path.lower().endswith(".gpx"):
+        md = next((c for c in root if _tag(c) == "metadata"), None)
+        t = own(md) if md is not None else ""
+        return t or own(root) or base
+    node = root
+    while node is not None and _tag(node) in ("kml", "Document", "Folder"):    # название карты: имя верхнего Document или Folder
+        t = own(node)
+        if t:
+            return t
+        node = next((c for c in node if _tag(c) in ("Document", "Folder")), None)
+    return base
+
+
+def geo_title(path):
+    """Название карты внутри файла KML/KMZ/GPX (Document/name, metadata/name); нет названия: имя файла без расширения."""
+    try:
+        mt = os.stat(path).st_mtime
+    except OSError:
+        mt = 0
+    return _title_cached(path, mt)
+
+
 def read_overrides(path):
     """places_map.csv: Название в KML; Место в GEDCOM; Действие (add по умолчанию, remove отменяет сопоставление)."""
     rows = []
@@ -321,6 +356,172 @@ def read_overrides(path):
             act = (r[2].strip().lower() if len(r) > 2 else "add") or "add"
             rows.append((r[0].strip(), r[1].strip(), act))
     return rows
+
+
+_ID_TOKEN = re.compile(r"(?<![^\W_])@?([A-Za-z]{1,4})0*([0-9]+)@?(?![^\W_])")
+
+
+def _idkey(xref):
+    """«I0007», «@I7@», «i7» -> ('i', 7); иначе None."""
+    mt = _ID_TOKEN.fullmatch(str(xref or "").strip())
+    return (mt.group(1).casefold(), int(mt.group(2))) if mt else None
+
+
+def _name_targets(model, fname):
+    """Номера людей и семей в ЛЮБОМ месте имени файла: «Д.Д.Рыков.I0007.kml», «Семья Булах.F0060.kml», «F12 маршрут.kml», «F1_F2_маршрут.kml».
+    -> [('p', человек) или ('f', семья)] без повторов; I7, I0007 и @I7@ считаются одним номером."""
+    idx = {}
+    for kind, items in (("p", model.persons.values()), ("f", model.families.values())):
+        for o in items:
+            for x in (o.id, (o.xref or "").strip("@")):
+                k = _idkey(x)
+                if k:
+                    idx.setdefault(k, [])
+                    if (kind, o) not in idx[k]:
+                        idx[k].append((kind, o))
+    exact = {}
+    for kind, items in (("p", model.persons.values()), ("f", model.families.values())):
+        for o in items:
+            for x in (o.id, (o.xref or "").strip("@")):
+                if x:
+                    exact.setdefault(x.casefold(), [])
+                    if (kind, o) not in exact[x.casefold()]:
+                        exact[x.casefold()].append((kind, o))
+    stem, out = os.path.splitext(fname)[0], []
+    for mt in _ID_TOKEN.finditer(stem):
+        # точное совпадение номера важнее числового (I0007 и I7 разные люди, если в файле есть оба)
+        hits = exact.get(mt.group(0).strip("@").casefold()) or idx.get((mt.group(1).casefold(), int(mt.group(2))), [])
+        for hit in hits:
+            if hit not in out:
+                out.append(hit)
+    return out
+
+
+def _name_families(model, fname):
+    return [o for kind, o in _name_targets(model, fname) if kind == "f"]
+
+
+def _nk(s):
+    """Имя для сравнения: без регистра, ё, знаков, слова «и», слова по алфавиту (порядок «Имя Фамилия» не важен)."""
+    return " ".join(sorted(w for w in norm(s).split() if w not in ("и", "and")))
+
+
+def read_family_map(path):
+    """families_map.csv: Файл; Семья; Кому. Файл: имя .kml/.kmz/.gpx. Семья: номер (F12, @F12@) или имена супругов.
+    Кому (необязательно): пусто или «все» (супруги и дети), «супруги», «дети»."""
+    rows = []
+    if not path or not os.path.isfile(path):
+        return rows
+    first = True
+    for r in csv.reader(io.StringIO(textio.read_text(path).text), delimiter=";"):
+        if not r or not any(x.strip() for x in r):
+            continue
+        if first and ("файл" in r[0].lower() or "file" in r[0].lower()):
+            first = False
+            continue
+        first = False
+        if len(r) >= 2 and r[0].strip() and r[1].strip():
+            rows.append((r[0].strip(), r[1].strip(), r[2].strip() if len(r) > 2 else ""))
+    return rows
+
+
+def _who(s):
+    s = norm(s)
+    if "дет" in s or "child" in s:
+        return "c"
+    if "супруг" in s or "родител" in s or "spous" in s or "parent" in s:
+        return "s"
+    return "a"
+
+
+def _find_families(model, key):
+    k = key.strip().strip("@").casefold()
+    hit = [f for f in model.families.values() if f.id.casefold() == k or (f.xref or "").strip("@").casefold() == k]
+    if hit:
+        return hit
+    nk = _nk(key)
+    hit = []
+    for f in model.families.values():
+        names = {_nk(x.name) for x in (f.husb, f.wife) if x}
+        if f.husb and f.wife:
+            names.add(_nk(f.husb.name + " " + f.wife.name))
+        if nk and nk in names:
+            hit.append(f)
+    return hit
+
+
+def _find_people(model, key):
+    k = key.strip().strip("@").casefold()
+    hit = [p for p in model.persons.values() if p.id.casefold() == k or (p.xref or "").strip("@").casefold() == k]
+    if not hit and _idkey(key):
+        hit = [p for p in model.persons.values() if _idkey(p.id) == _idkey(key)]
+    if hit:
+        return hit
+    nk = _nk(key)
+    return [p for p in model.persons.values() if nk and _nk(p.name) == nk]
+
+
+def _members(obj, kind, who):
+    if kind == "p":
+        return [obj]
+    mem = []
+    if who in ("a", "s"):
+        mem += [x for x in (obj.husb, obj.wife) if x]
+    if who in ("a", "c"):
+        mem += list(obj.children)
+    return mem
+
+
+def bind_families(model, files, rows):
+    """Привязывает файлы KML/KMZ/GPX к семьям и людям. Семья: файл виден на страницах супругов и детей и на странице семьи; человек: на его странице.
+    Способы: строка в families_map.csv (семья или человек: номер или имя) или номер в ЛЮБОМ месте имени файла
+    («Семья Булах.F0060.kml», «Д.Д.Рыков.I0007.kml», «F12 поездка.gpx», «F12_F22_маршрут.kml»).
+    -> (данные для data/fgeo.js {ключ: {n: имя файла, p: точки}}, файлы, не идущие в сопоставление мест, сообщения, описание привязок).
+    Каждому человеку и семье проставляются geo_keys и geo_files."""
+    problems, fgeo, used, info, jobs, keys = [], {}, set(), [], [], {}
+    by_name = {}
+    for fp in files:
+        by_name.setdefault(os.path.basename(fp).casefold(), []).append(fp)
+    for fn, fam, who in rows:
+        paths = by_name.get(os.path.basename(fn).casefold())
+        if not paths:
+            problems.append("families_map.csv: файл «%s» не найден (положите его в project)" % fn)
+            continue
+        fams = _find_families(model, fam)
+        ppl = [] if fams else _find_people(model, fam)
+        if not fams and not ppl:
+            problems.append("families_map.csv: семья или человек «%s» не найдены (файл %s)" % (fam, fn))
+        elif len(fams) + len(ppl) > 1:
+            problems.append("families_map.csv: «%s» подходит к нескольким записям (%s), укажите номер (файл %s)" % (
+                fam, ", ".join(x.id for x in fams + ppl), fn))
+        elif fams:
+            jobs.append((paths[0], "f", fams[0], _who(who)))
+        else:
+            jobs.append((paths[0], "p", ppl[0], "a"))
+    for fp in files:
+        if not any(j[0] == fp for j in jobs):
+            for kind, obj in _name_targets(model, os.path.basename(fp)):
+                jobs.append((fp, kind, obj, "a"))
+    for fp, kind, obj, who in jobs:
+        base = os.path.basename(fp)
+        pts, errs = parse_geo(fp)
+        problems += errs
+        if not pts:
+            continue
+        used.add(fp)
+        key = keys.setdefault(fp, "f%d" % len(keys))
+        fgeo.setdefault(key, {"n": base, "t": geo_title(fp), "p": [[pt["name"], pt["lat"], pt["lon"], pt["folder"], pt["desc"]] + ([pt["line"]] if pt.get("line") else [])
+                                               for pt in pts]})
+        n = 0
+        targets = _members(obj, kind, who) + ([obj] if kind == "f" else [])      # у семьи свои geo_keys: карта на странице семьи
+        for p in targets:
+            gk = p.__dict__.setdefault("geo_keys", [])
+            if key not in gk:
+                gk.append(key)
+                p.__dict__.setdefault("geo_files", []).append(fgeo[key]["t"])
+                n += 1
+        info.append("%s: %s %s, привязок %d, точек %d" % (base, "семья" if kind == "f" else "человек", obj.id, n, len(pts)))
+    return fgeo, used, problems, info
 
 
 def assign(model, points, overrides=()):
@@ -374,40 +575,111 @@ def _rings(geom, out):
             _rings(f, out)
 
 
-def load_offline(folders):
-    """Офлайн-карта: project/offline_map.geojson (любой GeoJSON в градусах), иначе грубый контур России."""
+def _pack_key(files, focus, km, zmax):
+    import hashlib
+    h = hashlib.sha1(("%s|%s|%s|%s" % (offmap.VERSION, km, zmax, sorted(focus or []))).encode("utf-8"))
+    for fp in files:
+        st = os.stat(fp)
+        h.update(("%s|%d|%d" % (os.path.basename(fp), st.st_size, int(st.st_mtime))).encode("utf-8"))
+    return h.hexdigest()
+
+
+def _from_mapdata(folder, focus, km, zmax, max_mb=100.0):
+    """project/mapdata/*.geojson: слои районов, лесов, воды, рек, мест. Результат кэшируется рядом с файлами."""
+    files = sorted(os.path.join(folder, fn) for fn in os.listdir(folder)
+                   if fn.lower().endswith((".geojson", ".json", ".geojsonl", ".geojsons")) and not fn.startswith(".") and not fn.endswith(".pack.json"))
+    if not files:
+        return None
+    key = _pack_key(files, focus, km, "%s|%s" % (zmax, max_mb))
+    cache = os.path.join(folder, ".offline_pack.cache")
+    try:
+        with open(cache, encoding="utf-8") as f:
+            c = json.load(f)
+        if c.get("key") == key:
+            return c["pack"]
+    except (OSError, ValueError, KeyError):
+        pass
+    boxes = offmap.focus_boxes(focus, km) if focus else None
+    limit = max_mb * 1048576
+    for z in range(zmax, 7, -1):          # не помещается в лимит: убираем самые мелкие детали и пробуем снова
+        pack = offmap.build_pack([(fp, "") for fp in files], boxes, z, log=lambda s: print("Офлайн-карта: " + s))
+        size = len(offmap.dumps(pack))
+        print("Офлайн-карта: размер %.1f МБ (лимит %.0f МБ)" % (size / 1048576.0, max_mb))
+        if size <= limit:
+            break
+    try:
+        with open(cache, "w", encoding="utf-8") as f:
+            json.dump({"key": key, "pack": pack}, f, ensure_ascii=False, separators=(",", ":"))
+    except OSError:
+        pass
+    return pack
+
+
+def load_offline(folders, focus=None, km=40.0, zmax=12, fetch=False, fetch_km=25.0, russia=True, crimea=True, max_mb=100.0):
+    """Офлайн-карта. Порядок поиска в каждой папке:
+    offline_map.pack.json (готовый пакет tools/make_offline_map.py), папка mapdata/ (слои GeoJSON, собирается при сборке),
+    offline_map.geojson (один файл; считается слоем регионов). Иначе грубый контур России.
+    fetch: если своих данных нет, один раз скачать: Россию целиком (russia: области, крупные реки, озёра, города; Natural Earth)
+    и район вокруг мест (fetch_km) из OpenStreetMap в mapdata/osm_auto.geojson. max_mb: предел размера карты в data/map.js.
+    focus: список (широта, долгота) мест родословной: вокруг них (км) оставляется полная детальность."""
     for d in folders:
-        for fn in ("offline_map.geojson", "offline_map.json"):
-            p = os.path.join(d or "", fn)
-            if d and os.path.isfile(p):
-                try:
+        if not d:
+            continue
+        try:
+            p = os.path.join(d, "offline_map.pack.json")
+            if os.path.isfile(p):
+                pack = json.loads(textio.read_text(p).text)
+                if pack.get("v") == offmap.VERSION:
+                    return {"pack": pack, "rings": [], "placeholder": False, "source": "offline_map.pack.json", "zmax": pack.get("zmax", zmax)}
+            md = os.path.join(d, "mapdata")
+            legacy = any(os.path.isfile(os.path.join(d, fn)) for fn in ("offline_map.geojson", "offline_map.json"))
+            own = os.path.isdir(md) and any(fn.lower().endswith((".geojson", ".json", ".geojsonl", ".geojsons")) and not mapfetch.is_auto(fn) and not fn.startswith(".")
+                                            for fn in os.listdir(md))
+            if fetch and d == folders[0] and not own and not legacy:
+                os.makedirs(md, exist_ok=True)
+                say = lambda s: print("Офлайн-карта: " + s)   # noqa: E731
+                if russia:
+                    mapfetch.fetch_country(md, crimea, log=say)
+                if focus:
+                    mapfetch.fetch(os.path.join(md, "osm_auto.geojson"), list(dict.fromkeys(focus)), fetch_km, log=say)
+            if os.path.isdir(md):
+                pack = _from_mapdata(md, focus, km, zmax, max_mb)
+                if pack and (pack["L"] or pack["riv"] or pack["pl"]):
+                    return {"pack": pack, "rings": [], "placeholder": False, "source": "mapdata", "zmax": zmax}
+            for fn in ("offline_map.geojson", "offline_map.json"):
+                p = os.path.join(d, fn)
+                if os.path.isfile(p):
                     rings = []
                     _rings(json.loads(textio.read_text(p).text), rings)
                     if rings:
-                        return {"rings": rings, "placeholder": False, "source": fn}
-                except (ValueError, KeyError, TypeError):
-                    pass
-    return {"rings": [RU_OUTLINE + [RU_OUTLINE[0]]], "placeholder": True, "source": ""}
+                        pack = offmap.build_pack([(p, "reg")], offmap.focus_boxes(focus, km) if focus else None, zmax, sea=True)
+                        return {"pack": pack, "rings": rings, "placeholder": False, "source": fn, "zmax": zmax}
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+    geom = {"type": "Polygon", "coordinates": [RU_OUTLINE + [RU_OUTLINE[0]]]}
+    pack = offmap.build_pack([({"name": ""}, geom, "reg")], None, 7, sea=True)
+    return {"pack": pack, "rings": [RU_OUTLINE + [RU_OUTLINE[0]]], "placeholder": True, "source": "", "zmax": 7}
+
+
+def place_entry(pl):
+    """Место для карты: координаты, категория, число упоминаний, до 12 людей."""
+    counts, people, seen = {}, [], set()
+    for owner, ev in pl.uses:
+        c = TAG_CAT.get(ev.tag, "o")
+        counts[c] = counts.get(c, 0) + 1
+        for p in ([owner] if hasattr(owner, "sex") else [x for x in (getattr(owner, "husb", None), getattr(owner, "wife", None)) if x]):
+            if p.id not in seen and len(people) < 12:
+                seen.add(p.id)
+                people.append([p.id, p.name, p.years()])
+    dom = max(CAT_ORDER, key=lambda k: (counts.get(k, 0), -CAT_ORDER.index(k)))
+    return {"id": pl.id, "name": pl.name, "lat": pl.lat, "lon": pl.lon, "cat": dom, "n": counts,
+            "uses": len(pl.uses), "people": people, "src": getattr(pl, "coord_src", ""), "ap": 1 if getattr(pl, "coord_approx", False) else 0}
 
 
 def map_data(model, cfg, offline):
-    places = []
-    for pl in model.places.values():
-        if pl.lat is None or pl.lon is None:
-            continue
-        counts, people, seen = {}, [], set()
-        for owner, ev in pl.uses:
-            c = TAG_CAT.get(ev.tag, "o")
-            counts[c] = counts.get(c, 0) + 1
-            for p in ([owner] if hasattr(owner, "sex") else [x for x in (getattr(owner, "husb", None), getattr(owner, "wife", None)) if x]):
-                if p.id not in seen and len(people) < 12:
-                    seen.add(p.id)
-                    people.append([p.id, p.name, p.years()])
-        dom = max(CAT_ORDER, key=lambda k: (counts.get(k, 0), -CAT_ORDER.index(k)))
-        places.append({"id": pl.id, "name": pl.name, "lat": pl.lat, "lon": pl.lon, "cat": dom, "n": counts,
-                       "uses": len(pl.uses), "people": people, "src": getattr(pl, "coord_src", "")})
+    places = [place_entry(pl) for pl in model.places.values() if pl.lat is not None and pl.lon is not None]
     return {"places": places, "cats": {k: list(v) for k, v in CATS.items()}, "layers": cfg.get("maps", []), "keys": cfg.get("keys", {}),
-            "light": cfg.get("map_light", "voyager"), "dark": cfg.get("map_dark", "cartod"), "placeholder": offline["placeholder"]}
+            "light": cfg.get("map_light", "voyager"), "dark": cfg.get("map_dark", "cartod"), "placeholder": offline["placeholder"], "offz": offline.get("zmax", 7), "nooff": bool(offline.get("disabled"))}
 
 
 def unmatched_rows(model, left_points):

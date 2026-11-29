@@ -5,7 +5,7 @@ import os
 import random
 import re
 import urllib.parse
-from . import faces, media
+from . import faces, geo, media
 from .model import father, mother, _all_cites
 from .richtext import render as rich
 
@@ -24,6 +24,7 @@ def reset_nav():
 
 SHOW_UNCONFIRMED = True        # показывать ли ссылки по неподтверждённым совпадениям имён из XMP
 SNIPS = {}                     # путь файла -> первые строки текстового документа (заполняет build.py)
+MAP_CFG = {}                    # слои, ключи, категории карты: встраиваются в страницу человека (data/map.js ей не нужен)
 KML_MAP = False                # есть ли страница с картой: тогда у KML/KMZ появляется ссылка «Открыть на карте»
 THUMBS = {}                # путь файла -> миниатюра для сеток (thumbs/...), заполняет build
 PLAY = {}                   # путь файла -> копия для браузера (TIFF и BMP в JPEG), заполняет build.py
@@ -311,23 +312,39 @@ def page_people(m, cfg):
     return page(cfg, "Люди", '<div class="pn"><h1 class="h2">Люди <span class="mu sm">%d</span></h1><div class="jp">%s</div>%s</div>' % (len(ppl), jump, blocks), 0, "people")
 
 
-def _events_table(r, evs):
+LONG_NOTE = 20      # заметка к событию длиннее стольких слов уходит в блок «Заметки», в таблице остаётся ссылка «Заметка»
+
+
+def _words(html):
+    return len(re.sub(r"<[^>]+>", " ", html or "").split())
+
+
+def _events_table(r, evs, long_notes=None):
+    """Таблица событий. long_notes: список, в который уходят длинные заметки [(якорь, заголовок, html)]; в таблице вместо них ссылка «Заметка»."""
     if not evs:
         return ""
     rows = ""
     for e in evs:
-        det = "<br>".join(x for x in (E(e.etype), E(e.value), '<div class="rt">%s</div>' % rich(e.note) if e.note else "") if x)
+        note = ""
+        if e.note:
+            nh = rich(e.note)
+            if long_notes is not None and len(re.sub(r"<[^>]+>", " ", e.note).split()) > LONG_NOTE:
+                aid = "evn-%d" % (len(long_notes) + 1)
+                long_notes.append((aid, " · ".join(x for x in (e.label, e.date["disp"]) if x), nh))
+                note = '<a href="#%s">Заметка</a>' % aid
+            else:
+                note = '<div class="rt">%s</div>' % nh
+        det = "<br>".join(x for x in (E(e.etype), E(e.value), note) if x)
         rows += '<tr><td class="lb"><div>%s %s</div>%s</td><td>%s</td><td class="mu">%s</td></tr>' % (
             ic(EVENT_ICON[e.tag]) if e.tag in EVENT_ICON else "", E(e.label), ('<div class="evd">%s</div>' % E(e.date["disp"])) if e.date["disp"] else "", place_link(r, e.place), det)
     return '<table class="ev ev4">%s</table>' % rows
 
 
-def _ped(r, p, n):
-    par = [x for x in (father(p), mother(p)) if x] if n > 0 else []
-    box = '<a class="pb %s%s" href="%speople/%s.html"><span>%s</span><span class="mu">%s</span></a>' % (p.sex, " hs" if par else "", r, p.id, E(p.name), p.years())
-    if not par:
-        return '<div class="pd">%s</div>' % box
-    return '<div class="pd">%s<div class="ps has">%s</div></div>' % (box, "".join(_ped(r, x, n - 1) for x in par))
+def _event_notes(own, long_notes):
+    """Блок «Заметки»: заметки человека (семьи) и длинные заметки к событиям с якорями, на которые ведут ссылки «Заметка»."""
+    body = "".join('<div class="rt">%s</div>' % rich(n) for n in own)
+    body += "".join('<div class="rt" id="%s" style="scroll-margin-top:84px;margin-top:10px"><div class="k">%s</div>%s</div>' % (a, E(t), h) for a, t, h in long_notes)
+    return '<div class="bx"><div class="k">Заметки</div>%s</div>' % body if body else ""
 
 
 def _kids(p):
@@ -339,24 +356,101 @@ def _kids(p):
     return out
 
 
-def _ded(r, p, n):
-    """Потомки: дети слева от родителя, до n поколений."""
-    kids = _kids(p) if n > 0 else []
-    box = '<a class="pb %s%s" href="%speople/%s.html"><span>%s</span><span class="mu">%s</span></a>' % (p.sex, " hd" if kids else "", r, p.id, E(p.name), p.years())
-    if not kids:
+def _parents(p):
+    """Родители из одной семьи (первой, где есть хотя бы один родитель): так же, как в интерактивном древе."""
+    for f in p.famc:
+        par = [x for x in (f.husb, f.wife) if x]
+        if par:
+            return par
+    return []
+
+
+def _ped(r, p, n):
+    par = _parents(p) if n > 0 else []
+    box = '<a class="pb %s%s" href="%speople/%s.html"><span>%s</span><span class="mu">%s</span></a>' % (p.sex, " hs" if par else "", r, p.id, E(p.name), p.years())
+    if not par:
         return '<div class="pd">%s</div>' % box
-    return '<div class="pd"><div class="ps dn">%s</div>%s</div>' % ("".join(_ded(r, c, n - 1) for c in kids), box)
+    return '<div class="pd">%s<div class="ps has">%s</div></div>' % (box, "".join(_ped(r, x, n - 1) for x in par))
+
+
+PT_W, PT_H, PT_GX, PT_VG = 240, 36, 32, 8      # блок «Предки и потомки»: ширина и высота карточки, зазор между поколениями, зазор между строками
+
+
+def _pt_lay(p, n, nxt, depth):
+    """Поддерево со своими координатами: h высота слота, c центр карточки в слоте, kids со смещением top внутри слота."""
+    kids = [_pt_lay(x, n - 1, nxt, depth + 1) for x in nxt(p)] if n > 0 else []
+    tot = sum(k["h"] for k in kids)
+    h = max(PT_H + PT_VG, tot)
+    y = (h - tot) // 2
+    for k in kids:
+        k["top"] = y
+        y += k["h"]
+    c = (kids[0]["top"] + kids[0]["c"] + kids[-1]["top"] + kids[-1]["c"]) // 2 if kids else h // 2     # центр между первым и последним ребёнком: одиночная связь всегда прямая
+    return {"p": p, "d": depth, "h": h, "c": c, "kids": kids, "top": 0}
+
+
+def _pt_flat(n, top, sign, out):
+    n["cy"], n["sx"] = top + n["c"], sign
+    out.append(n)
+    for k in n["kids"]:
+        _pt_flat(k, top + k["top"], sign, out)
 
 
 def _pedd(r, p, na, nd):
-    """Предки (вправо) и потомки (влево) одного человека."""
-    par = [x for x in (father(p), mother(p)) if x] if na > 0 else []
-    kids = _kids(p) if nd > 0 else []
-    box = '<a class="pb %s rt0%s%s" href="%speople/%s.html"><span>%s</span><span class="mu">%s</span></a>' % (
-        p.sex, " hs" if par else "", " hd" if kids else "", r, p.id, E(p.name), p.years())
-    return '<div class="pd">%s%s%s</div>' % (
-        '<div class="ps dn">%s</div>' % "".join(_ded(r, c, nd - 1) for c in kids) if kids else "", box,
-        '<div class="ps has">%s</div>' % "".join(_ped(r, x, na - 1) for x in par) if par else "")
+    """Предки (вправо) и потомки (влево) одного человека. Координаты считаются здесь, линии рисует SVG: без пустых отростков, лишних изломов и сдвигов."""
+    anc = _pt_lay(p, na, _parents, 0)
+    des = _pt_lay(p, nd, _kids, 0)
+    ta, td = max(0, des["c"] - anc["c"]), max(0, anc["c"] - des["c"])
+    nodes = []
+    _pt_flat(anc, ta, 1, nodes)
+    _pt_flat(des, td, -1, nodes)
+    H = max(ta + anc["h"], td + des["h"])
+    step = PT_W + PT_GX
+    dmax = max([n["d"] for n in nodes if n["sx"] < 0] + [0])
+    amax = max([n["d"] for n in nodes if n["sx"] > 0] + [0])
+    W = (dmax + amax) * step + PT_W
+    X = lambda n: (dmax + n["sx"] * n["d"]) * step
+    boxes, path = "", []
+    for n in nodes:
+        q = n["p"]
+        x, y = X(n), n["cy"] - PT_H // 2
+        if not (n["sx"] < 0 and n["d"] == 0):          # корень потомков совпадает с корнем предков
+            boxes += '<a class="pb %s%s" style="left:%dpx;top:%dpx" href="%speople/%s.html"><span>%s</span><span class="mu">%s</span></a>' % (
+                q.sex, " rt0" if n["d"] == 0 else "", x, y, r, q.id, E(q.name), q.years())
+        if not n["kids"]:
+            continue
+        xe = x + PT_W if n["sx"] > 0 else x                 # край карточки, от которого идёт связь
+        xm = xe + n["sx"] * (PT_GX // 2)
+        xk = xe + n["sx"] * PT_GX                           # край карточки ребёнка, к которому идёт связь
+        ys = [k["cy"] for k in n["kids"]]
+        path.append("M%d.5 %d.5H%d.5" % (xe, n["cy"], xm))
+        if min(ys) != max(ys):
+            path.append("M%d.5 %d.5V%d.5" % (xm, min(ys), max(ys)))
+        path += ["M%d.5 %d.5H%d.5" % (xm, y2, xk) for y2 in ys]
+    svg = '<svg class="ptl" width="%d" height="%d" viewBox="0 0 %d %d" aria-hidden="true"><path d="%s"/></svg>' % (W, H, W, H, "".join(path))
+    return '<div class="pt" style="width:%dpx;height:%dpx">%s%s</div>' % (W, H, svg, boxes)
+
+
+def _embed_map(r, pls, gk, gf):
+    """Мини-карта: места с координатами (список мест) и файлы KML/KMZ/GPX, привязанные к человеку или семье. -> (html, scripts)."""
+    pl = [x for x in pls if x.lat is not None and x.lon is not None]
+    if not (KML_MAP and (pl or gk)):
+        return "", ""
+    emb = '<div id="mapbox" class="emb" data-base="%s"><div id="mp"></div><div class="attr" id="attr"></div></div>' % r
+    if gf:
+        emb += '<div class="mu sm" style="margin-bottom:10px">Файлы на карте: %s</div>' % E(", ".join(gf))
+    mc = dict(MAP_CFG, places=[geo.place_entry(x) for x in pl])
+    scripts = '<script>window.GS_MAP=%s;window.GS_PM=%s;</script>%s<script src="%sassets/map.js"></script>' % (
+        json.dumps(mc, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"),
+        json.dumps({"p": [x.id for x in pl], "g": gk}, separators=(",", ":")).replace("</", "<\\/"),
+        ('<script src="%sdata/fgeo.js"></script>' % r) if gk else "", r)
+    return emb, scripts
+
+
+def _weight(html):
+    """Грубая оценка высоты блоков колонки: строки таблиц и списков, текст, миниатюры."""
+    txt = len(re.sub(r"<[^>]+>", "", html))
+    return 34 * (html.count("<tr") + html.count('class="sp"')) + 22 * (txt // 60) + 90 * (html.count('class="pc"') // 3) + 60 * html.count('class="bx"')
 
 
 def page_person(m, cfg, p):
@@ -366,9 +460,9 @@ def page_person(m, cfg, p):
     head = '<div class="row ph" style="gap:20px">%s<div style="flex:1"><div class="k">Карточка человека · %s</div><h1 class="h1 s">%s</h1><div class="mu">%s</div></div><a class="bt o" href="%stree.html#%s">%s Показать в древе</a></div>' % (
         avatar(r, p, "s96"), E(p.id), E(p.name), E(sub), r, E(p.id), ic("tree"))
     other = "".join('<div class="mu sm">%s%s</div>' % (E(n["disp"]), " (%s)" % E(n["type"]) if n["type"] else "") for n in p.names[1:])
-    left = '<div class="bx"><div class="k">События</div>%s%s</div>' % (_events_table(r, p.events) or '<div class="mu sm">Нет данных</div>', "")
-    if p.notes:
-        left += '<div class="bx"><div class="k">Заметки</div>%s</div>' % "".join('<div class="rt">%s</div>' % rich(n) for n in p.notes)
+    lnotes = []
+    left = '<div class="bx"><div class="k">События</div>%s%s</div>' % (_events_table(r, p.events, lnotes) or '<div class="mu sm">Нет данных</div>', "")
+    left += _event_notes(p.notes, lnotes)
     fam = ""
     for f in p.famc:
         fam += '<div class="k">Родители</div>' + "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, x), x.years()) for x in (f.husb, f.wife) if x)
@@ -425,12 +519,20 @@ def page_person(m, cfg, p):
             lst = pls.setdefault(e.place.id, [e.place, []])[1]
             if e.label not in lst:
                 lst.append(e.label)
-    if pls:
-        right += '<div class="bx"><div class="k" style="margin-bottom:10px">Места (%d)</div>%s</div>' % (len(pls), "".join(
+    emb, scripts = _embed_map(r, [pl for pl, _ in pls.values()], getattr(p, "geo_keys", []), getattr(p, "geo_files", []))
+    mapblk = ""
+    if pls or emb:
+        mapblk = '<div class="bx"><div class="k" style="margin-bottom:10px">Места%s</div>%s%s</div>' % (" (%d)" % len(pls) if pls else "", emb, "".join(
             '<div class="sp"><span>%s</span><span class="mu sm">%s</span></div>' % (place_link(r, pl), E(", ".join(labs))) for pl, labs in pls.values()))
+    # на широком экране карта и места уходят в колонку, где под них больше места (в другой колонке меньше содержимого)
+    if mapblk:
+        if _weight(left) < _weight(right):
+            left += mapblk
+        else:
+            right += mapblk
     ped = '<div class="bx ped"><div class="k" style="margin-bottom:10px">Предки и потомки</div><div class="pw pw3">%s</div></div>' % _pedd(r, p, 2, 2)
     body = '<div class="pn">%s%s<div class="cols"><div>%s</div><div>%s</div></div>%s</div>' % (head, other, left, right, ped)
-    return page(cfg, p.name, body, 1, "people")
+    return page(cfg, p.name, body, 1, "people", scripts)
 
 
 def _uniq(*lists):
@@ -494,11 +596,20 @@ def page_family(m, cfg, f):
     title = " и ".join(x.name for x in parts) or f.id
     pl = "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, x), x.years()) for x in parts)
     kids = "".join('<div class="sp"><span>%s</span><span class="mu">%s</span></div>' % (plink(r, c), c.years()) for c in f.children)
+    lnotes = []
+    evt = _events_table(r, f.events, lnotes) or '<div class="mu sm">Нет данных</div>'
     body = '<div class="pn"><div class="k">Семья · %s</div><h1 class="h1 s">%s</h1><div class="cols"><div><div class="bx"><div class="k">Супруги</div>%s</div><div class="bx"><div class="k">События</div>%s</div>%s</div><div class="bx"><div class="k">Дети</div>%s</div></div></div>' % (
-        E(f.id), E(title), pl, _events_table(r, f.events) or '<div class="mu sm">Нет данных</div>',
-        ('<div class="bx"><div class="k">Заметки</div>%s</div>' % "".join('<div class="rt">%s</div>' % rich(n) for n in f.notes)) if f.notes else "",
+        E(f.id), E(title), pl, evt, _event_notes(f.notes, lnotes),
         kids or '<div class="mu sm">Нет данных</div>')
-    return page(cfg, title, body, 1, "people")
+    pls = {}
+    for e in f.events:
+        if e.place:
+            pls[e.place.id] = e.place
+    emb, scripts = _embed_map(r, list(pls.values()), getattr(f, "geo_keys", []), getattr(f, "geo_files", []))
+    if emb:
+        body = body.replace('<div class="bx"><div class="k">Дети</div>', '<div><div class="bx"><div class="k">Дети</div>', 1)[:-len("</div></div>")] + \
+            '<div class="bx"><div class="k" style="margin-bottom:10px">Места</div>%s</div></div></div></div>' % emb
+    return page(cfg, title, body, 1, "people", scripts)
 
 
 CHEV = '<svg class="ic chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
@@ -580,7 +691,7 @@ def page_faces(m, cfg, names, rev):
                 'Подтвердить или отклонить можно в project/name_aliases.csv (образец в data/name_queue.csv).</p>%s</div>' % (len(names), body or '<div class="mu">Меток лиц не найдено.</div>'), 0, "media")
 
 
-def page_places(m, cfg, has_map=False):
+def page_places(m, cfg, has_map=False, has_geo=False):
     pls = sorted(m.places.values(), key=lambda p: p.name.casefold())
     rows = "".join('<a class="ls" href="places/%s.html"><div class="gr"><div class="nm">%s</div></div><div class="mu sm">%d</div></a>' % (p.id, E(p.name), len(p.uses)) for p in pls)
     if not has_map:
@@ -591,9 +702,8 @@ def page_places(m, cfg, has_map=False):
             '<div id="lyr"></div>'
             '<div id="mapbox"><div id="mp"></div><div class="mapb"><button class="ib mtg" data-mt aria-label="Управление картой" title="Управление картой">\u2630</button><button class="ib" data-z="1" aria-label="Приблизить">+</button><button class="ib" data-z="-1" aria-label="Отдалить">\u2212</button>'
             '<button class="ib" data-z="fit" aria-label="Показать все места" title="Показать все места">\u25ce</button></div>'
-            '<aside class="tpanel mpanel" id="mpanel"><div class="phd"><div class="k">Места</div><button class="x" data-px type="button" aria-label="Закрыть">\u00d7</button></div><div id="pc">%s</div></aside><div class="mapb mapr"><button class="ib" data-pb aria-label="Список мест" title="Список мест"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><path d=\"M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01\"/></svg></button></div><div class="attr" id="attr"></div></div>'
-            '<div class="row lgbar"><div class="k">Категории и цвет меток</div><div id="lg"></div></div></div>') % (len(pls), rows)
-    return page(cfg, "Места", body, 0, "places", '<script src="data/map.js"></script><script src="assets/map.js"></script>')
+            '<aside class="tpanel mpanel" id="mpanel"><div class="phd"><div class="k">Места</div><button class="x" data-px type="button" aria-label="Закрыть">\u00d7</button></div><div id="pc">%s</div></aside><div class="mapb mapr"><button class="ib" data-pb aria-label="Список мест" title="Список мест"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><path d=\"M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01\"/></svg></button></div><div class="attr" id="attr"></div></div></div>') % (len(pls), rows)
+    return page(cfg, "Места", body, 0, "places", ('<script src="data/geofiles.js"></script>' if has_geo else '') + '<script src="data/map.js"></script><script src="assets/map.js"></script>')
 
 
 def page_place(m, cfg, pl):
@@ -604,6 +714,8 @@ def page_place(m, cfg, pl):
         rows += '<tr><td>%s</td><td class="lb">%s</td><td>%s</td></tr>' % (who, E(ev.label), E(ev.date["disp"]))
     co = ('<div class="mu sm">Координаты: %s, %s%s · <a href="../places.html#%s" style="color:var(--ac)">показать на карте</a></div>' % (
         pl.lat, pl.lon, (" (%s)" % E(pl.coord_src)) if getattr(pl, "coord_src", "") else "", E(pl.id))) if pl.lat is not None and pl.lon is not None else ""
+    if getattr(pl, "coord_approx", False):
+        co += '<div class="mu sm">Точное место не найдено, показан более крупный пункт. Уточнить: строка «%s; широта; долгота» в project/places_coords.csv.</div>' % E(pl.name)
     return page(cfg, pl.name, '<div class="pn"><div class="k">Место · %s</div><h1 class="h1 s">%s</h1>%s<table class="ev">%s</table></div>' % (E(pl.id), E(pl.name), co, rows), 1, "places")
 
 

@@ -1,5 +1,5 @@
 /* Интерактивное древо. Центральная карточка (человек и супруг(а)), предки справа, потомки слева.
-   Данные: data/tree.js (GS_TREE). Клик по человеку: сведения справа; двойной клик или кнопка: сделать центром.
+   Данные: data/tree.js (GS_TREE). Клик по человеку: сведения справа; двойной клик: страница человека; Shift+Enter или кнопка: сделать центром.
    Колесо мыши и жесты: масштаб; перетаскивание: сдвиг; ссылка вида tree.html#I12 открывает древо от человека. */
 (function () {
   'use strict';
@@ -44,9 +44,15 @@
     return best;
   }
   function cardFor(id, fid) {
-    var f = fid && F[fid]; if (!f) return { m: [id], fam: '' };
+    var f = fid && F[fid]; if (!f) return { m: [id], fam: '', who: id };
     var m = [f[0], f[1]].filter(Boolean);
-    return m.indexOf(id) < 0 ? { m: [id], fam: '' } : { m: m, fam: fid };
+    return m.indexOf(id) < 0 ? { m: [id], fam: '', who: id } : { m: m, fam: fid, who: id };
+  }
+  function kidsOf(c) {      // дети человека от всех его браков: сначала показанный брак, затем остальные, без повторов
+    var out = [], seen = {}, fl = c.fam ? [c.fam] : [];
+    ((P[c.who] && P[c.who][6]) || []).forEach(function (f) { if (fl.indexOf(f) < 0) fl.push(f); });
+    fl.forEach(function (fid) { (F[fid] ? F[fid][2] : []).forEach(function (cid) { if (P[cid] && !seen[cid]) { seen[cid] = 1; out.push(cid); } }); });
+    return out;
   }
   function parentsCard(id) {
     var a = P[id], f = a && a[5] && F[a[5]];
@@ -59,17 +65,30 @@
   }
   function buildDesc(c, d) {
     var n = { c: c, kids: [], d: d, dir: -1 };
-    if (d < ST.gens && c.fam) F[c.fam][2].forEach(function (cid) { if (P[cid]) n.kids.push(buildDesc(cardFor(cid, chosenFam(cid)), d + 1)); });
+    if (d < ST.gens) kidsOf(c).forEach(function (cid) { n.kids.push(buildDesc(cardFor(cid, chosenFam(cid)), d + 1)); });
     return n;
   }
   function ch(n) { return n.c.m.length * RH; }
-  function measure(n) { var h = ch(n) + VG, s = 0; n.kids.forEach(function (k) { s += measure(k); }); n.sh = Math.max(h, s); return n.sh; }
+  function shift(n) {   // предки: единственная линия идёт от строки человека, поэтому родитель сдвигается на столько же, чтобы линия была прямой
+    return n.dir === 1 && n.kids.length === 1 && n.c.m.length > 1 ? ((n.kids[0].from || 0) - (n.c.m.length - 1) / 2) * RH : 0;
+  }
+  function measure(n) { var h = ch(n) + VG, s = 0; n.kids.forEach(function (k) { s += measure(k); }); s += 2 * Math.abs(shift(n)); n.sh = Math.max(h, s); return n.sh; }
   function place(n, top) {
-    var s = 0, y; n.kids.forEach(function (k) { s += k.sh; }); y = top + (n.sh - s) / 2;
-    n.kids.forEach(function (k) { place(k, y); y += k.sh; }); n.cy = top + n.sh / 2;
+    var s = 0, y; n.kids.forEach(function (k) { s += k.sh; }); n.cy = top + n.sh / 2;
+    if (n.kids.length === 1) { place(n.kids[0], n.cy + shift(n) - n.kids[0].sh / 2); return; }
+    y = top + (n.sh - s) / 2; n.kids.forEach(function (k) { place(k, y); y += k.sh; });
   }
   function flat(n, dy, out) { n.px = n.dir * n.d * (CW + GAP); n.pcy = n.cy + dy; n.py = n.pcy - ch(n) / 2; out.push(n); n.kids.forEach(function (k) { flat(k, dy, out); }); }
-  function layout(r) { measure(r); place(r, 0); var out = []; flat(r, -r.cy, out); return out; }
+  /* потомки: слот родителя = сумма слотов детей, карточка стоит напротив середины между первым и последним ребёнком, одиночная связь всегда прямая */
+  function measureD(n) {
+    var tot = 0, y, f, l; n.kids.forEach(function (k) { tot += measureD(k); });
+    n.sh = Math.max(ch(n) + VG, tot); y = (n.sh - tot) / 2;
+    n.kids.forEach(function (k) { k.top = y; y += k.sh; });
+    f = n.kids[0]; l = n.kids[n.kids.length - 1];
+    n.cc = f ? (f.top + f.cc + l.top + l.cc) / 2 : n.sh / 2; return n.sh;
+  }
+  function placeD(n, top) { n.cy = top + n.cc; n.kids.forEach(function (k) { placeD(k, top + k.top); }); }
+  function layout(r) { if (r.dir === -1) { measureD(r); placeD(r, 0); } else { measure(r); place(r, 0); } var out = []; flat(r, -r.cy, out); return out; }
 
   /* ---------- отрисовка ---------- */
   function rowEl(id) {
@@ -77,7 +96,7 @@
     r.setAttribute('data-id', id); r.tabIndex = 0; r.setAttribute('role', 'button'); r.title = a[0] + ' · ' + years(a);
     r.appendChild(im); r.appendChild(nm); r.appendChild(yr);
     r.addEventListener('click', function () { if (!moved) go(id); });
-    r.addEventListener('dblclick', function () { recenter(id); });
+    r.addEventListener('dblclick', function () { location.href = 'people/' + id + '.html'; });
     r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) recenter(id); else go(id); } });
     r.addEventListener('mouseover', function () { canvas.classList.add('ho'); mark(id, true); });
     r.addEventListener('mouseout', function () { canvas.classList.remove('ho'); mark(id, false); });
@@ -122,7 +141,7 @@
     drawOutlines(shown);
   }
   var SEG = [];
-  function path(x1, y1, x2, y2) { SEG.push([x1, y1, x2, y2]); }
+  function path(x1, y1, x2, y2, f) { SEG.push([x1, y1, x2, y2, f]); }
   /* линии рисуются вне масштабируемого слоя: координаты пересчитываются вручную, поэтому толщина всегда ровно 1 px */
   var pathEls = [];
   function drawLines(s) {
@@ -130,8 +149,8 @@
     while (pathEls.length > SEG.length) lines.removeChild(pathEls.pop());
     var q = function (v) { return Math.round(v) + 0.5; };
     SEG.forEach(function (g, i) {
-      var X1 = q(g[0] * s.k + s.x), Y1 = q(g[1] * s.k + s.y), X2 = q(g[2] * s.k + s.x), Y2 = q(g[3] * s.k + s.y), XM = q((X1 + X2) / 2);
-      pathEls[i].setAttribute('d', 'M' + X1 + ' ' + Y1 + 'H' + XM + 'V' + Y2 + 'H' + X2);
+      var X1 = q(g[0] * s.k + s.x), Y1 = q(g[1] * s.k + s.y), X2 = q(g[2] * s.k + s.x), Y2 = q(g[3] * s.k + s.y), XM = q(X1 + (X2 - X1) * (g[4] == null ? 0.5 : g[4]));
+      pathEls[i].setAttribute('d', Y1 === Y2 ? 'M' + X1 + ' ' + Y1 + 'H' + X2 : 'M' + X1 + ' ' + Y1 + 'H' + XM + 'V' + Y2 + 'H' + X2);   // прямая линия, если изгиб не нужен
     });
   }
   function build() {
@@ -149,7 +168,7 @@
       canvas.appendChild(d); cards.push(d); CARDS.push({ x: n.px, y: n.py, w: CW, h: ch(n), n: n.c.m.length, s: n.c.m.map(function (id) { return P[id] ? P[id][1] : ''; }) });
       }
       n.kids.forEach(function (k) {
-        if (n.dir === 1) path(n.px + CW, n.py + (k.from || 0) * RH + RH / 2, k.px, k.pcy);
+        if (n.dir === 1) path(n.px + CW, n.py + (k.from || 0) * RH + RH / 2, k.px, k.pcy, n.kids.length > 1 && n.c.m.length > 1 ? 0.65 - 0.3 * (k.from || 0) : 0.5);   // линии разных строк карточки не сливаются
         else path(n.px, n.pcy, k.px + CW, k.pcy);
       });
     });

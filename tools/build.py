@@ -65,11 +65,11 @@ def tick(i, n, what, name=""):
         note("%s %d из %d%s" % (what, i, n, (": " + name) if name else ""))
 
 
-from gensite import __version__, docconv, faces, gedcom, geo, media, model, plugins, render, textio
+from gensite import __version__, docconv, faces, gedcom, geo, geocode, media, model, plugins, render, textio
 
 DEFAULTS = {"brand": "MEMORIOLA", "title": "Семейный архив", "subtitle": "Люди, документы и фотографии в одном архиве.",
-            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "media_dir": "", "faces_unconfirmed": "show",
-            "map_light": "voyager", "map_dark": "cartod"}
+            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "media_dir": "", "faces_unconfirmed": "show", "thumbs": "yes", "thumb_px": "480", "thumb_min_kb": "160",
+            "map_light": "voyager", "map_dark": "cartod", "map_detail_km": "40", "map_fetch_km": "25", "map_offline": "yes", "map_download": "yes", "geocode": "yes", "geocode_limit": "900", "map_russia": "yes", "map_crimea": "yes", "map_max_mb": "100", "map_offline_attr": "© OpenStreetMap contributors, Natural Earth"}
 # Слои карты по умолчанию (если в config.ini нет раздела [maps]). Формат: id: название | URL | макс. масштаб | авторство | имя ключа из [keys]
 DEFAULT_MAPS = [
     ["mt", "Basic (MapTiler)", "https://api.maptiler.com/maps/basic-v2/256/{z}/{x}/{y}.png?key={key}", 19, "© MapTiler, © OpenStreetMap contributors", "maptiler"],
@@ -184,8 +184,8 @@ def export_data(m, out, items=(), rev=None):
     write_csv(out, "data/families.csv", ["ID", "Муж", "Жена", "Дети", "Брак", "Место брака"],
               [[f.id, jp(f.husb), jp(f.wife), " ".join(c.id for c in f.children), ev_text(f.marriage),
                 f.marriage.place.name if f.marriage and f.marriage.place else ""] for f in m.families.values()])
-    write_csv(out, "data/places.csv", ["ID", "Название", "Широта", "Долгота", "Упоминаний"],
-              [[p.id, p.name, p.lat if p.lat is not None else "", p.lon if p.lon is not None else "", len(p.uses)] for p in m.places.values()])
+    write_csv(out, "data/places.csv", ["ID", "Название", "Широта", "Долгота", "Упоминаний", "Источник координат"],
+              [[p.id, p.name, p.lat if p.lat is not None else "", p.lon if p.lon is not None else "", len(p.uses), p.coord_src] for p in m.places.values()])
     write_csv(out, "data/sources.csv", ["ID", "Название", "Автор", "Упоминаний"], [[s.id, s.title, s.author, len(s.cites)] for s in m.sources.values()])
     write(out, "data/search.js", search_js(m, items, rev or {}))
 
@@ -636,8 +636,17 @@ def main(argv=None):
         render.PLAY, pi = media.make_images(items, media_dir, out, problems)
         note("преобразовано: %d" % pi)
         step("Миниатюры фото для сеток (Pillow)")
-        render.THUMBS, tn = media.make_thumbs(items, media_dir, out, problems)
-        note("миниатюр: %d (новых %d)" % (len(render.THUMBS), tn))
+        if str(cfg.get("thumbs", "yes")).strip().lower() in ("no", "0", "false", "нет"):
+            render.THUMBS, tn = {}, 0
+            note("миниатюры отключены (thumbs = no): сетки показывают оригиналы")
+        else:
+            try:
+                media.THUMB_PX = max(120, min(2000, int(cfg.get("thumb_px", 480))))
+                media.THUMB_MIN = max(0, int(float(cfg.get("thumb_min_kb", 160)) * 1024))
+            except (TypeError, ValueError):
+                problems.append("config.ini: thumb_px и thumb_min_kb должны быть числами, взяты 480 и 160")
+            render.THUMBS, tn = media.make_thumbs(items, media_dir, out, problems)
+            note("миниатюр: %d (новых %d)" % (len(render.THUMBS), tn))
         step("Видео и аудио: подготовка для плеера (ffmpeg)")
         pn = media.make_playable(items, media_dir, out, problems)
         note("подготовлено новых копий: %d" % pn)
@@ -659,35 +668,101 @@ def main(argv=None):
         fg = faces.folder_guess(m, items, rev, fmap)
         if fg:
             note("файлов, привязанных к людям по имени папки (только в карточке файла): %d" % fg)
+        nm = faces.name_guess(m, items, rev, faces.name_map(m, items))
+        if nm:
+            note("привязок файлов к людям по названию файла и ID в названии: %d" % nm)
         if names:
             print("Лица (XMP): имён %d, сопоставлено с родословной %d, ждут подтверждения %d" % (
                 len(names), sum(1 for n in names if n["status"] == "подтверждено" or n["pid"]), len(faces.queue_rows(m, names))))
         if any(i["type"] in render.VISUAL for i in items):
             render.enable_media_nav()
-    step("Карта: координаты мест, KML, KMZ, GPX")
+    step("Карта: координаты мест (GEDCOM, KML, KMZ, GPX, поиск по названию)")
     project = a.project or (os.path.dirname(os.path.abspath(a.config)) if a.config else (os.path.join(ROOT, "project") if os.path.isdir(os.path.join(ROOT, "project")) else None))
     # карта: координаты из GEDCOM, затем KML/KMZ (в project и рядом с программой) и places_map.csv
     kml_files = list(a.kml)
     for d in dict.fromkeys(x for x in (project, ROOT) if x):
         if os.path.isdir(d):
             kml_files += [os.path.join(d, fn) for fn in sorted(os.listdir(d)) if fn.lower().endswith((".kml", ".kmz", ".gpx"))]
+    GEO_EXT = (".kml", ".kmz", ".gpx")
+    out_abs = os.path.abspath(out)
+    if project and os.path.isdir(project):               # подпапки project (кроме результата и данных карты) читаются так же, как сама папка
+        for dp, dn, fs in os.walk(project):
+            dn[:] = sorted(d for d in dn if not d.startswith(".") and os.path.abspath(os.path.join(dp, d)) not in (out_abs, os.path.abspath(media_dir or "")) and d.casefold() not in ("mapdata", "site", "__pycache__"))
+            if os.path.abspath(dp) != os.path.abspath(project):
+                kml_files += [os.path.join(dp, fn) for fn in sorted(fs) if fn.lower().endswith(GEO_EXT)]
+    kml_abs = list(dict.fromkeys(os.path.abspath(x) for x in kml_files))
+    # файлы KML/KMZ/GPX из папки media (экспорт Webtrees кладёт их туда): привязываются по номеру в имени, на сопоставление мест не влияют
+    media_geo = [os.path.abspath(os.path.join(media_dir, *it["path"].split("/"))) for it in items if it["ext"] in ("kml", "kmz", "gpx")] if media_dir else []
+    bind_files = list(dict.fromkeys(kml_abs + media_geo))
+    fgeo, fam_used, ferr, finfo = geo.bind_families(m, bind_files, geo.read_family_map(os.path.join(project, "families_map.csv") if project else ""))
+    problems += ferr
+    for line in finfo:
+        note("файл семьи: " + line)
+    geofiles = []                           # все загруженные файлы с точками: страница «Места» показывает их как папки
+    for kf in bind_files:
+        gp, gerr = geo.parse_geo(kf)
+        problems += [e for e in gerr if e not in problems]
+        if gp:
+            geofiles.append({"n": os.path.basename(kf), "t": geo.geo_title(kf), "p": [[x["name"], x["lat"], x["lon"], x["folder"], x["desc"]] + ([x["line"]] if x.get("line") else []) for x in gp]})
     points = []
-    for kf in dict.fromkeys(os.path.abspath(x) for x in kml_files):
+    for kf in kml_abs:
+        if kf in fam_used:                  # файл семьи показывается на страницах её членов и не участвует в сопоставлении мест
+            continue
         pts, kerr = geo.parse_geo(kf)
         points += pts
         problems += kerr
     overrides = geo.read_overrides(os.path.join(project, "places_map.csv") if project else "")
     matched, ambiguous, left = geo.assign(m, points, overrides)
     problems += ["место «%s»: в KML несколько меток с таким названием (%d), задайте соответствие в places_map.csv" % x for x in ambiguous]
+    # ручные координаты (places_coords.csv) главнее всех; затем автопоиск по названию для мест, у которых координат всё ещё нет
+    nman = geocode.apply_manual(m, geocode.read_manual(os.path.join(project, "places_coords.csv") if project else ""))
+    if nman:
+        note("координаты из places_coords.csv: %d" % nman)
+    if any(pl.lat is None or pl.lon is None for pl in m.places.values()):
+        gon = str(cfg.get("geocode", "yes")).strip().lower() not in ("no", "0", "false", "нет")
+        try:
+            glim = float(os.environ.get("GENSITE_GEO_LIMIT") or cfg.get("geocode_limit", 900))
+        except (TypeError, ValueError):
+            glim = geocode.TOTAL_LIMIT
+        gst = geocode.run(m, os.path.join(project or ROOT, "geocache.json"), gon, glim, log=lambda s: print("Координаты мест: " + s))
+        if not gon:
+            note("автопоиск координат отключён (geocode = no)")
+        else:
+            note("автопоиск координат: найдено %d (из кэша %d, приблизительно %d), не найдено %d%s" % (
+                gst["found"], gst["cached"], gst["approx"], gst["missing"],
+                "; интернета нет или сервер недоступен, поиск повторится при следующей сборке" if gst["offline"] else ""))
     has_map = any(pl.lat is not None and pl.lon is not None for pl in m.places.values())
-    has_map = has_map or any(i["ext"] in ("kml", "kmz", "gpx") or i.get("gps") for i in (items or []))   # KML, KMZ, GPX и фото с GPS открываются на карте внутри сайта
+    has_map = has_map or bool(fgeo) or bool(geofiles) or any(i["ext"] in ("kml", "kmz", "gpx") or i.get("gps") for i in (items or []))   # KML, KMZ, GPX и фото с GPS открываются на карте внутри сайта
     render.KML_MAP = has_map
     if points or has_map:
         print("Карта: мест с координатами %d из %d (из KML сопоставлено %d, точек в KML %d)" % (
             sum(1 for pl in m.places.values() if pl.lat is not None), len(m.places), matched, len(points)))
     if not (points or has_map):
         note("координат и KML нет, страница карты не создаётся")
-    offline = geo.load_offline([project, ROOT])
+    try:
+        km = float(cfg.get("map_detail_km", 40))
+    except (TypeError, ValueError):
+        km = 40.0
+    focus = [(pl.lat, pl.lon) for pl in m.places.values() if pl.lat is not None and pl.lon is not None] + [(pt["lat"], pt["lon"]) for pt in points] \
+        + [(r[1], r[2]) for f in fgeo.values() for r in f["p"]] + [(r[1], r[2]) for f in geofiles for r in f["p"]]
+    try:
+        fkm = float(cfg.get("map_fetch_km", 25))
+    except (TypeError, ValueError):
+        fkm = 25.0
+    fetch = bool(project) and str(cfg.get("map_download", "yes")).strip().lower() not in ("no", "0", "false", "нет")
+    yes = lambda k, d: str(cfg.get(k, d)).strip().lower() not in ("no", "0", "false", "нет")   # noqa: E731
+    try:
+        mx = float(cfg.get("map_max_mb", 100))
+    except (TypeError, ValueError):
+        mx = 100.0
+    use_off = yes("map_offline", "yes")      # map_offline = no: офлайн-карты отключены полностью (без загрузки, сборки пакета, данных и кнопки)
+    if not use_off:
+        note("офлайн-карта отключена (map_offline = no)")
+        offline = {"pack": None, "rings": [], "placeholder": False, "source": "", "zmax": 7, "disabled": True}
+    else:
+        offline = geo.load_offline([project, ROOT], focus, km, fetch=fetch, fetch_km=fkm, russia=yes("map_russia", "yes"), crimea=yes("map_crimea", "yes"), max_mb=mx)
+    mapd = geo.map_data(m, cfg, offline)
+    render.MAP_CFG = {k: v for k, v in mapd.items() if k != "places"}
     ctx = plugins.Context(cfg, m, out, project, media_dir)
     mods, merr = plugins.discover(os.path.join(TOOLS, "gensite", "modules"))
     for e in merr:
@@ -713,7 +788,7 @@ def main(argv=None):
 
     page("index.html", render.page_index, start, items, rev)
     page("people.html", render.page_people)
-    page("places.html", render.page_places, has_map)
+    page("places.html", render.page_places, has_map, bool(geofiles))
     page("sources.html", render.page_sources, items, rev)
     write(out, "data/tree.js", "window.GS_TREE=%s;\n" % json.dumps(render.tree_data(m, start, int(cfg["generations"])), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     page("tree.html", render.page_tree, start)
@@ -736,9 +811,16 @@ def main(argv=None):
     export_data(m, out, items, rev)
     if has_map:
         note("данные карты")
-        write(out, "data/map.js", "window.GS_MAP=%s;\nwindow.GS_OFFLINE=%s;\n" % (
-            json.dumps(geo.map_data(m, cfg, offline), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"),
-            json.dumps({"rings": offline["rings"], "placeholder": offline["placeholder"]}, separators=(",", ":"))))
+        if fgeo:
+            write(out, "data/fgeo.js", "window.GS_FGEO=%s;\n" % json.dumps(fgeo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        if geofiles:
+            write(out, "data/geofiles.js", "window.GS_GEOFILES=%s;\n" % json.dumps(geofiles, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        write(out, "data/map.js", "window.GS_MAP=%s;\n" % json.dumps(mapd, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        if use_off:
+            write(out, "data/offline.js", "window.GS_OFFLINE=%s;\n" % (
+                json.dumps(dict(offline["pack"], placeholder=offline["placeholder"], attr=cfg.get("map_offline_attr", "")), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")))
+        elif os.path.isfile(os.path.join(out, "data", "offline.js")):
+            os.remove(os.path.join(out, "data", "offline.js"))
     if m.places:
         write_csv(out, "data/places_unmatched.csv", ["Что", "Название", "Широта", "Долгота", "Упоминаний или папка"], geo.unmatched_rows(m, left))
     if items and media_dir:

@@ -438,13 +438,19 @@ def make_thumbs(items, src, out, problems):
         return {}, 0
     from concurrent.futures import ThreadPoolExecutor
     res, fresh = {}, [0]
+    stamp = os.path.join(out, "thumbs", ".px")        # размер, с которым сделаны готовые миниатюры
+    try:
+        with open(stamp, encoding="utf-8") as f:
+            force = f.read().strip() != str(THUMB_PX)
+    except OSError:
+        force = False
 
     def job(it):
         s = os.path.join(out, *it["play"].split("/")) if it.get("play") else os.path.join(src, *it["path"].split("/"))
         rel = "thumbs/" + it["path"] + ".jpg"
         d = os.path.join(out, *rel.split("/"))
         for x in (d, d[:-4] + ".png"):
-            if os.path.exists(x) and os.path.getsize(x) > 0 and int(os.stat(x).st_mtime) >= it["mtime"] - 2:
+            if not force and os.path.exists(x) and os.path.getsize(x) > 0 and int(os.stat(x).st_mtime) >= it["mtime"] - 2:
                 return it["path"], os.path.relpath(x, out).replace(os.sep, "/")
         os.makedirs(os.path.dirname(d), exist_ok=True)
         try:
@@ -461,4 +467,10 @@ def make_thumbs(items, src, out, problems):
         for path, rel in ex.map(job, todo):
             if rel:
                 res[path] = rel
+    try:
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)
+        with open(stamp, "w", encoding="utf-8") as f:
+            f.write(str(THUMB_PX))
+    except OSError:
+        pass
     return res, fresh[0]

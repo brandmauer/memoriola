@@ -200,8 +200,6 @@ class DotFolders(unittest.TestCase):
         self.assertEqual([i["path"] for i in media.scan(d)], ["a.txt", "x/d.txt"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class Thumbs(unittest.TestCase):
@@ -228,3 +226,223 @@ class Thumbs(unittest.TestCase):
             th2, n2 = media.make_thumbs(items, src, out, problems)
             self.assertEqual((n2, list(th2)), (0, ["big.jpg"]))            # кэш: второй запуск ничего не пересоздаёт
             self.assertEqual(problems, [])
+
+
+class FamilyGeo(unittest.TestCase):
+    GED = ("0 @I1@ INDI\n1 NAME Пётр /Иванов/\n1 FAMS @F1@\n0 @I2@ INDI\n1 NAME Мария /Иванова/\n1 FAMS @F1@\n"
+           "0 @I3@ INDI\n1 NAME Анна /Иванова/\n1 FAMC @F1@\n0 @I4@ INDI\n1 NAME Чужой /Человек/\n"
+           "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n0 TRLR\n")
+    KML = '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>Дорога</name><LineString><coordinates>37,55,0 37.1,55.1,0</coordinates></LineString></Placemark></Document></kml>'
+
+    def _files(self, names):
+        d = tempfile.mkdtemp()
+        out = []
+        for n in names:
+            p = os.path.join(d, n)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(self.KML)
+            out.append(p)
+        return d, out
+
+    def test_by_id_in_csv_goes_to_all_members(self):
+        m = load(self.GED)
+        d, files = self._files(["trip.kml"])
+        fgeo, used, errs, _ = geo.bind_families(m, files, [("trip.kml", "F1", "")])
+        self.assertEqual(errs, [])
+        self.assertEqual(used, set(files))
+        self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {"I1", "I2", "I3"})
+        self.assertEqual(fgeo["f0"]["n"], "trip.kml")
+        self.assertEqual(len(fgeo["f0"]["p"][0]), 6)
+
+    def test_children_only_and_by_names(self):
+        m = load(self.GED)
+        d, files = self._files(["a.kml"])
+        geo.bind_families(m, files, [("a.kml", "Мария Иванова", "дети")])
+        self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {"I3"})
+
+    def test_file_name_prefix(self):
+        m = load(self.GED)
+        d, files = self._files(["F1 поездка.kml", "other.kml"])
+        _, used, errs, _ = geo.bind_families(m, files, [])
+        self.assertEqual(used, {files[0]})
+        self.assertEqual(errs, [])
+
+    def test_several_families_in_file_name(self):
+        ged = self.GED.replace("0 TRLR\n", "0 @I5@ INDI\n1 NAME Иван /Петров/\n1 FAMS @F2@\n0 @F2@ FAM\n1 HUSB @I5@\n0 TRLR\n")
+        for name in ("F1 F2 маршрут.kml", "F1_F2_маршрут.kml", "F1,F2 маршрут.kml"):
+            m = load(ged)
+            d, files = self._files([name])
+            _, used, errs, info = geo.bind_families(m, files, [])
+            self.assertEqual(used, set(files), name)
+            self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {"I1", "I2", "I3", "I5"}, name)
+            self.assertEqual(len(info), 2)
+
+    def test_unknown_family_and_file_reported(self):
+        m = load(self.GED)
+        d, files = self._files(["a.kml"])
+        _, used, errs, _ = geo.bind_families(m, files, [("a.kml", "F99", ""), ("нет.kml", "F1", "")])
+        self.assertEqual(used, set())
+        self.assertEqual(len(errs), 2)
+
+    def test_person_page_has_embedded_map(self):
+        from gensite import render
+        m = load(self.GED + "")
+        d, files = self._files(["F1_trip.kml"])
+        geo.bind_families(m, files, [])
+        render.KML_MAP = True
+        try:
+            cfg = {"theme": "light", "font": "sans", "title": "T"}
+            html = render.page_person(m, cfg, m.persons["@I3@"])
+            self.assertIn('id="mapbox" class="emb"', html)
+            self.assertIn("GS_PM", html)
+            self.assertIn("fgeo.js", html)
+            self.assertNotIn("data/map.js", html)
+            self.assertNotIn("offline.js", html)
+            self.assertNotIn("data-z=", html)
+            self.assertNotIn('id="mapbox"', render.page_person(m, cfg, m.persons["@I4@"]))
+        finally:
+            render.KML_MAP = False
+
+
+class IdAnywhereInName(unittest.TestCase):
+    GED = FamilyGeo.GED.replace("@I1@", "@I0007@").replace("@I2@", "@I0008@").replace("@I3@", "@I0009@").replace("@F1@", "@F0060@")
+
+    def _files(self, names):
+        return FamilyGeo._files(self, names)
+
+    KML = FamilyGeo.KML
+
+    def test_person_id_in_middle_of_name(self):
+        m = load(self.GED)
+        d, files = self._files(["Д.Д.Рыков.I0007.kml"])
+        fgeo, used, errs, info = geo.bind_families(m, files, [])
+        self.assertEqual((used, errs), (set(files), []))
+        self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {"I0007"})
+        self.assertEqual(len(info), 1)
+
+    def test_family_id_in_middle_of_name(self):
+        m = load(self.GED)
+        d, files = self._files(["Семья Булах.F0060.kml"])
+        _, used, errs, _ = geo.bind_families(m, files, [])
+        self.assertEqual(errs, [])
+        self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {"I0007", "I0008", "I0009"})
+        self.assertTrue(getattr(m.families["@F0060@"], "geo_keys", None))
+
+    def test_short_and_padded_ids_match(self):
+        m = load(self.GED)
+        d, files = self._files(["trip I7.kml"])
+        geo.bind_families(m, files, [])
+        self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {"I0007"})
+
+    def test_person_in_csv_by_id_and_name(self):
+        for key, who in (("I0007", "I0007"), ("Анна Иванова", "I0009")):
+            m = load(self.GED)
+            d, files = self._files(["a.kml"])
+            _, _, errs, _ = geo.bind_families(m, files, [("a.kml", key, "")])
+            self.assertEqual(errs, [], key)
+            self.assertEqual({p.id for p in m.persons.values() if getattr(p, "geo_keys", None)}, {who}, key)
+
+    def test_pages_have_map(self):
+        from gensite import render
+        m = load(self.GED)
+        d, files = self._files(["Семья Булах.F0060.kml", "Д.Д.Рыков.I0007.kml"])
+        geo.bind_families(m, files, [])
+        render.KML_MAP = True
+        try:
+            cfg = {"theme": "light", "font": "sans", "title": "T"}
+            self.assertIn('id="mapbox"', render.page_person(m, cfg, m.persons["@I0007@"]))
+            self.assertIn('id="mapbox"', render.page_person(m, cfg, m.persons["@I0009@"]))
+            self.assertIn('id="mapbox"', render.page_family(m, cfg, m.families["@F0060@"]))
+        finally:
+            render.KML_MAP = False
+
+
+class OfflineOff(unittest.TestCase):
+    def test_flag_in_map_data(self):
+        m = load("0 @I1@ INDI\n1 NAME А /Б/\n0 TRLR\n")
+        off = {"pack": None, "placeholder": False, "zmax": 7, "disabled": True}
+        self.assertTrue(geo.map_data(m, {}, off)["nooff"])
+        self.assertFalse(geo.map_data(m, {}, {"pack": {}, "placeholder": False, "zmax": 7})["nooff"])
+
+
+class PedLayout(unittest.TestCase):
+    GED = ("0 @I1@ INDI\n1 NAME Юрий /Рыков/\n1 SEX M\n1 FAMS @F1@\n0 @I2@ INDI\n1 NAME Павел /Рыков/\n1 SEX M\n1 FAMC @F1@\n1 FAMS @F2@\n"
+           "0 @I3@ INDI\n1 NAME Полина /Рыкова/\n1 FAMC @F2@\n0 @I4@ INDI\n1 NAME Иван /Рыков/\n1 FAMC @F2@\n0 @I5@ INDI\n1 NAME Одинокий /Рыков/\n1 FAMC @F3@\n"
+           "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 @F2@ FAM\n1 HUSB @I2@\n1 CHIL @I3@\n1 CHIL @I4@\n0 @F3@ FAM\n1 CHIL @I5@\n0 TRLR\n")
+
+    def _boxes(self, html):
+        import re
+        return {n: (int(x), int(y)) for x, y, n in re.findall(r'left:(\d+)px;top:(\d+)px[^>]*><span>([^<]*)', html)}
+
+    def test_single_child_chain_is_straight_and_fork_is_centered(self):
+        from gensite import render
+        m = load(self.GED)
+        b = self._boxes(render._pedd("../", m.persons["@I1@"], 2, 2))
+        self.assertEqual(b["Юрий Рыков"][1], b["Павел Рыков"][1])                     # Юрий и Павел на одной линии
+        mid = (b["Полина Рыкова"][1] + b["Иван Рыков"][1]) / 2
+        self.assertEqual(b["Павел Рыков"][1], mid)                                    # родитель по центру между детьми
+        self.assertEqual(len(b), 4)
+
+    def test_no_stub_without_relatives(self):
+        from gensite import render
+        m = load(self.GED)
+        h = render._pedd("../", m.persons["@I5@"], 2, 2)
+        self.assertIn('d=""', h)
+
+
+class OneSidedLinks(unittest.TestCase):
+    def test_missing_famc_fams_are_restored(self):
+        ged = ("0 @I1@ INDI\n1 NAME Дмитрий /Рыков/\n0 @I2@ INDI\n1 NAME Сын1 /Рыков/\n0 @I3@ INDI\n1 NAME Сын2 /Рыков/\n1 FAMC @F1@\n"
+               "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n")
+        m = load(ged)
+        p = m.persons["@I1@"]
+        self.assertEqual([c.id for f in p.fams for c in f.children], ["I2", "I3"])      # I1 без FAMS, I3 без CHIL в семье, I2 без FAMC
+        self.assertEqual(model.father(m.persons["@I2@"]).id, "I1")
+
+
+class PedigreeAndTreeKids(unittest.TestCase):
+    GED = ("0 @I1@ INDI\n1 NAME Дмитрий /Рыков/\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n0 @I2@ INDI\n1 NAME Мария /Рыкова/\n1 SEX F\n1 FAMS @F1@\n"
+           "0 @I3@ INDI\n1 NAME Юрий /Рыков/\n1 SEX M\n1 FAMC @F1@\n0 @I4@ INDI\n1 NAME Михаил /Рыков/\n1 SEX M\n1 FAMC @F1@\n"
+           "0 @I5@ INDI\n1 NAME Борис /Рыков/\n1 SEX M\n1 FAMC @F1@\n0 @I6@ INDI\n1 NAME Анатолий /Рыков/\n1 SEX M\n1 FAMC @F1@\n"
+           "0 @I7@ INDI\n1 NAME Пётр /Рыков/\n1 SEX M\n1 FAMC @F2@\n"
+           "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n1 CHIL @I4@\n1 CHIL @I5@\n1 CHIL @I6@\n0 @F2@ FAM\n1 HUSB @I1@\n1 CHIL @I7@\n0 TRLR\n")
+
+    def test_pedigree_has_all_children_of_all_marriages(self):
+        from gensite import render
+        m = load(self.GED)
+        h = render._pedd("", m.persons["@I1@"], 2, 2)
+        for name in ("Юрий", "Михаил", "Борис", "Анатолий", "Пётр"):
+            self.assertIn("<span>%s Рыков</span>" % name, h)
+
+    def test_single_link_is_straight(self):
+        import re
+        from gensite import render
+        m = load(self.GED)
+        h = render._pedd("", m.persons["@I7@"], 2, 2)          # у Петра один родитель: линия без излома
+        self.assertNotIn("V", re.search(r'<path d="([^"]*)"', h).group(1))
+
+    def test_tree_js_shows_children_of_all_marriages(self):
+        js = open(os.path.join(ROOT, "tools", "gensite", "assets", "tree.js"), encoding="utf-8").read()
+        self.assertIn("function kidsOf", js)
+        self.assertIn("function measureD", js)
+
+
+class IdExactBeatsNumeric(unittest.TestCase):
+    def test_i0007_and_i7_are_different(self):
+        ged = ("0 @I0007@ INDI\n1 NAME А /Б/\n0 @I7@ INDI\n1 NAME В /Г/\n0 TRLR\n")
+        m = load(ged)
+        got = [o.id for k, o in geo._name_targets(m, "Х.I0007.kml")]
+        self.assertEqual(got, ["I0007"])
+
+
+class PlacesFolders(unittest.TestCase):
+    def test_places_page_loads_all_geo_files(self):
+        from gensite import render
+        m = load("0 @I1@ INDI\n1 NAME А /Б/\n0 TRLR\n")
+        cfg = {"theme": "light", "font": "sans", "title": "T"}
+        self.assertIn("data/geofiles.js", render.page_places(m, cfg, True, True))
+        self.assertNotIn("data/geofiles.js", render.page_places(m, cfg, True, False))
+
+
+if __name__ == "__main__":
+    unittest.main()

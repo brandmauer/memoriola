@@ -299,6 +299,7 @@ class Place:
         self.name, self.id = name, pid
         self.uses = []          # (владелец, событие)
         self.lat = self.lon = None
+        self.coord_src, self.coord_approx, self.coord_label = "", False, ""
 
 
 class Source:
@@ -318,6 +319,7 @@ class Model:
         self.places, self.problems, self.notes, self.objects = {}, [], {}, {}
         self.obj_prim = set()
         self._xref, self._used, self._place_nodes = {}, set(), {}
+        self._pkeys = {}        # название без регистра, ё и лишних пробелов -> место: «Москва» и «москва  » одно место
 
     def problem(self, text):
         self.problems.append(text)
@@ -338,12 +340,13 @@ class Model:
         return node.value.strip()
 
     def place_for(self, name, node, owner, event):
-        name = name.strip()
+        name = " ".join(name.split())
         if not name:
             return None
-        p = self.places.get(name)
+        key = name.casefold().replace("ё", "е")
+        p = self._pkeys.get(key)
         if p is None:
-            p = self.places[name] = Place(name, "")
+            p = self._pkeys[key] = self.places[name] = Place(name, "")
         pn = node.get("PLAC")
         mp = pn.get("MAP") if pn else None
         if mp and p.lat is None:
@@ -409,6 +412,18 @@ def _link(m):
         for x in f.chil_x:
             c = m.persons.get(x)
             (f.children.append(c) if c else m.problem("%s: CHIL ссылается на несуществующего человека %s" % (f, x)))
+    # GEDCOM часто хранит связь только с одной стороны (CHIL без FAMC, HUSB без FAMS): достраиваем вторую сторону, иначе человек пропадает из древа
+    for f in m.families.values():
+        for sp in (f.husb, f.wife):
+            if sp and f not in sp.fams:
+                sp.fams.append(f)
+        for c in f.children:
+            if f not in c.famc:
+                c.famc.append(f)
+    for p in m.persons.values():
+        for f in p.famc:
+            if p not in f.children:
+                f.children.append(p)
     for owner in list(m.persons.values()) + list(m.families.values()):
         for c in _all_cites(owner):
             if c["src"]:

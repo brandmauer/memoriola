@@ -52,14 +52,15 @@ table.ev{width:100%;border-collapse:collapse;margin-top:8px}
 ul{margin:6px 0;padding-left:20px}
 .pw{overflow-x:auto;padding:4px 0}
 .pd{display:flex;align-items:center}
-.pb{display:flex;justify-content:space-between;gap:14px;width:240px;padding:7px 12px;border-radius:var(--rs);box-shadow:0 0 0 1px var(--ln);font-size:.87em;background:var(--hv);position:relative}
+.pb{display:flex;justify-content:space-between;align-items:center;gap:14px;flex:none;width:240px;height:36px;box-sizing:border-box;padding:0 12px;border-radius:var(--rs);box-shadow:0 0 0 1px var(--ln);font-size:.87em;background:var(--hv);position:relative}
+.pb>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pb>.mu{flex:none;white-space:nowrap}
 .pb.m{background:var(--m)}.pb.f{background:var(--f)}.pb:hover{color:var(--tx);box-shadow:0 0 0 1px var(--ac)}
 .ps{display:flex;flex-direction:column;margin-left:32px}
 .ps>.pd{position:relative;padding:4px 0}
 /* связи: от человека короткая линия вправо, вертикаль только между центрами первого и последнего родителя, к каждому родителю отвод */
-.pb.hs::after{content:"";position:absolute;left:100%;top:50%;width:16px;border-top:1.5px solid var(--ln)}
-.ps>.pd::before{content:"";position:absolute;left:-16px;top:50%;width:16px;border-top:1.5px solid var(--ln)}
-.ps>.pd::after{content:"";position:absolute;left:-16px;top:0;bottom:0;border-left:1.5px solid var(--ln)}
+.pb.hs::after{content:"";position:absolute;left:100%;top:50%;width:16px;border-top:1px solid var(--ln)}
+.ps>.pd::before{content:"";position:absolute;left:-16px;top:50%;width:16px;border-top:1px solid var(--ln)}
+.ps>.pd::after{content:"";position:absolute;left:-16px;top:0;bottom:0;border-left:1px solid var(--ln)}
 .ps>.pd:first-child::after{top:50%}.ps>.pd:last-child::after{bottom:50%}.ps>.pd:only-child::after{display:none}
 .pw.pw3{min-height:216px;display:flex;align-items:center}.pw.pw3>.pd{min-width:max-content}
 .ib{width:36px;height:36px;border:1px solid var(--ln);background:var(--pn);color:var(--tx);border-radius:var(--rs);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-left:4px;padding:0;font-size:1em}
@@ -112,15 +113,17 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 #mp{position:absolute;inset:0}#mp img{position:absolute;width:256px;height:256px;max-width:none}
 .mk{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%;cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));line-height:0}
 .mk.sel{transform:translate(-50%,-100%) scale(1.2);z-index:3}
+.mk.cl{transform:translate(-50%,-50%);min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;border:2px solid #fff;color:#fff;font:600 12px/20px var(--ff,inherit);text-align:center;z-index:2}
+.mk.cl.sel{transform:translate(-50%,-50%) scale(1.15);z-index:3}
 .pop{position:absolute;transform:translate(-50%,calc(-100% - 46px));background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:var(--r);padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:4;min-width:200px;max-width:320px;cursor:default}
 .mapb{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:5}.mapb .ib{margin:0;font-size:18px}
 .attr{position:absolute;left:0;bottom:0;background:color-mix(in srgb,var(--pn) 88%,transparent);color:var(--mu);border:1px solid var(--ln);border-left:0;border-bottom:0;font-size:11px;padding:2px 8px;border-radius:0 var(--rs) 0 0;z-index:5;max-width:60%}
 .land{fill:var(--hv);stroke:var(--mu);stroke-width:1.5}.land path{vector-effect:non-scaling-stroke}
 .lgbar{padding:10px 8px 2px;gap:16px;align-items:center}.lgbar .k{white-space:nowrap}
 #lg{display:flex;flex-wrap:nowrap;gap:2px 14px;overflow-x:auto;min-width:0;flex:1}
-.lgr{display:inline-flex;align-items:center;gap:6px;padding:0}
+.lgr{display:inline-flex;align-items:center;gap:4px;padding:0}
 .lgr.off{opacity:.5}.lgr .nm{cursor:pointer;white-space:nowrap}.lgr .ib{border:0;background:none;margin:0}.lgr .ib:hover{background:var(--hv)}.lgr .ct{font-size:.8em;color:var(--mu);background:var(--hv);border-radius:6px;padding:0 8px}
-.sw{position:relative;width:22px;height:30px;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.sw{position:relative;width:18px;height:24px;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
 #lyr .ch{margin:0 6px 6px 0}
 #lyr .nt{width:100%;margin-top:2px}
@@ -446,7 +449,6 @@ body[data-theme=graphite]{color-scheme:dark}
 
 /* этап 22б */
 .tsw .in,.tsw .in:focus,.tsw .in:focus-visible{background:none}
-.pw.pw3{min-height:176px}
 
 /* ---- этап 25 ---- */
 /* телефон в ландшафте: у значков верхней строки нет подписей */
@@ -511,6 +513,7 @@ body[data-theme=graphite]{color-scheme:dark}
 }
 
 /* ---- этап 31: точки KML, KMZ, GPX ведут на карту «Места» ---- */
+#mapbox.emb{flex:none;height:600px;max-height:85vh;min-height:0;margin-bottom:10px;cursor:default;touch-action:pan-y}
 #mp svg.kl{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
 a.pml{display:block;color:inherit}a.pml:hover{background:var(--hv);color:var(--tx)}
 
@@ -570,6 +573,17 @@ table.ev4{table-layout:fixed}
 
 /* ---- предки и потомки: потомки слева, зеркально ---- */
 .ps.dn{margin-left:0;margin-right:32px}
-.pb.hd::before{content:"";position:absolute;right:100%;top:50%;width:16px;border-top:1.5px solid var(--ln)}
+.pb.hd::before{content:"";position:absolute;right:100%;top:50%;width:16px;border-top:1px solid var(--ln)}
 .ps.dn>.pd::before{left:auto;right:-16px}
-.ps.dn>.pd::after{left:auto;right:-16px;border-left:0;border-right:1.5px solid var(--ln)}
+.ps.dn>.pd::after{left:auto;right:-16px;border-left:0;border-right:1px solid var(--ln)}
+
+/* предки и потомки: карточки и линии расставлены по координатам, линии рисует SVG */
+.pw.pw3{display:flex;align-items:flex-start;min-height:0}
+.pw.pw3>.pt{position:relative;flex:none;margin:0 auto}
+.pt .pb{position:absolute}
+.pt .ptl{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.pt .ptl path{fill:none;stroke:var(--ln);stroke-width:1;shape-rendering:crispEdges}
+
+.pgh.kh{gap:8px}.pgh.kh>.ic{color:var(--ac);flex:none}
+
+.pop .kd{max-height:220px;overflow:auto;overflow-wrap:anywhere;line-height:1.4}.pop .kd p,.pop .kd ul,.pop .kd ol,.pop .kd h1,.pop .kd h2,.pop .kd h3,.pop .kd h4{margin:0 0 6px}.pop .kd ul,.pop .kd ol{padding-left:18px}.pop .kd table{border-collapse:collapse}.pop .kd td,.pop .kd th{border:1px solid var(--ln);padding:2px 6px;text-align:left;vertical-align:top}.pop .kd img{display:block;margin:4px 0;border-radius:4px}

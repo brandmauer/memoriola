@@ -261,7 +261,7 @@ def _match(tk, idn):
             if ini:
                 if not got_first and w == first[0]:
                     sc, got_first = sc + 1, True
-                elif not got_patr and pinit and w in pinit:
+                elif not got_patr and got_first and pinit and w in pinit:
                     sc, got_patr = sc + 1, True
                 else:
                     bad = True
@@ -593,9 +593,9 @@ def doc_mentions(model, items, pairs, rev=None):
                     for pt in patrs:
                         if pt:
                             strong |= {(g[0], pt, sf), (sf, g[0], pt)}
-                            weak |= {(sf, ini, pt[0] + "init"), (pt[0] + "init", ini, sf), (ini, pt[0] + "init", sf)}
+                            weak |= {(sf, ini, pt[0] + "init"), (ini, pt[0] + "init", sf)}      # порядок строгий: инициал имени, затем отчества («М.Д.» не то же, что «Д.М.»)
                             ex_s |= {(g[0], pt, sf), (sf, g[0], pt)}
-                            ex_w |= {(sf, ini, pt[0] + "init"), (pt[0] + "init", ini, sf), (ini, pt[0] + "init", sf)}
+                            ex_w |= {(sf, ini, pt[0] + "init"), (ini, pt[0] + "init", sf)}
         if not (strong or weak):
             continue
         strict = None
@@ -674,3 +674,103 @@ def queue_rows(model, names):
                      "; ".join("%s (%s)" % (c.name, c.years()) for c in cand), ", ".join(sorted(x for x in n["colls"] if x)),
                      n["items"][0][0]["path"]])
     return rows
+
+
+# ---------- Привязка файлов к людям по названию файла и по идентификатору в названии ----------
+_IDTOK = re.compile(r"(?<![A-Za-z0-9])@?([A-Za-z]{1,3})_?0*(\d{1,9})@?(?![A-Za-z0-9])")
+
+
+def _id_index(model):
+    per, fam = {}, {}
+    for d, store in ((per, model.persons), (fam, model.families)):
+        for o in store.values():
+            m = re.match(r"^([A-Za-z]+)_?0*(\d+)$", o.id)
+            if m:
+                d[(m.group(1).lower(), int(m.group(2)))] = o
+    return per, fam
+
+
+def _name_hits(stem, bysk, cache):
+    """Имена людей внутри названия файла («О М.Д.Рыков», «Статья о Салыкина.О.Т»): окна из 2–4 слов вокруг фамилии, сначала самые длинные.
+    -> ({ID: балл} точные совпадения, {ID: балл} остальные)"""
+    words = _TOK.findall(stem.replace("_", " "))
+    exact, weak = {}, {}
+    for k, w in enumerate(words):
+        sk = skey(norm(w.rstrip(".")))
+        sub = bysk.get(sk)
+        if not sub or len(norm(w.rstrip("."))) < 3:
+            continue
+        for ln in (4, 3, 2):
+            hit = False
+            for i in range(max(0, k - ln + 1), min(k, len(words) - ln) + 1):
+                text = " ".join(words[i:i + ln])
+                if (text, sk) not in cache:
+                    cache[(text, sk)] = match_all(text, sub)
+                for pid, (sc, ex) in cache[(text, sk)].items():
+                    if ex:
+                        exact[pid] = max(exact.get(pid, 0), sc)
+                        hit = True
+                    else:
+                        weak[pid] = max(weak.get(pid, 0), sc)
+            if hit:
+                break
+    return exact, weak
+
+
+def name_map(model, items, ids=None):
+    """Название файла (без расширения) -> люди. Фото не трогаем.
+    conf: идентификатор персоны или семьи в названии («Семья Петровы.F0002.kml»: муж, жена и дети) и имя, подошедшее точно
+    (фамилия и все инициалы, «О М.Д.Рыков.txt»). card: единственный лучший кандидат без точного совпадения: только в карточке файла.
+    -> {путь файла: {"conf": [ID], "card": [ID]}}"""
+    ids = ids or idents(model)
+    per, fam = _id_index(model)
+    bysk, cache, out = {}, {}, {}
+    for pid, d in ids.items():
+        for v in d["vars"]:
+            bysk.setdefault(v[0], {})[pid] = d
+    for it in items:
+        if it["type"] == "photo":
+            continue
+        stem = os.path.splitext(it["name"])[0]
+        conf, card = [], []
+        for m in _IDTOK.finditer(stem):
+            k = (m.group(1).lower(), int(m.group(2)))
+            for o in ([per[k]] if k in per else [x for x in [fam[k].husb, fam[k].wife] + list(fam[k].children) if x] if k in fam else []):
+                if o.id not in conf:
+                    conf.append(o.id)
+        exact, weak = _name_hits(stem, bysk, cache)
+        for pid in exact:
+            if pid not in conf:
+                conf.append(pid)
+        if not exact and weak:
+            top = max(weak.values())
+            best = [pid for pid, v in weak.items() if v == top]
+            if len(best) == 1 and best[0] not in conf:
+                card.append(best[0])
+        if conf or card:
+            out[it["path"]] = {"conf": conf, "card": card}
+    return out
+
+
+def name_guess(model, items, rev, nmap):
+    """Применяет name_map: conf попадают в p.media_items и rev, card только в rev (карточка файла). Возвращает число новых привязок."""
+    by_id = {p.id: p for p in model.persons.values()}
+    byp = {it["path"]: it for it in items}
+    n = 0
+    for path, e in nmap.items():
+        it = byp.get(path)
+        for key in ("conf", "card"):
+            for pid in e[key]:
+                p = by_id.get(pid)
+                if p is None or it is None:
+                    continue
+                lst = rev.setdefault(path, [])
+                if p not in lst:
+                    lst.append(p)
+                    n += 1
+                if key == "conf":
+                    if not hasattr(p, "media_items"):
+                        p.media_items = []
+                    if it not in p.media_items:
+                        p.media_items.append(it)
+    return n

@@ -2,107 +2,54 @@
 
 [English](README.md) | [Русский](README.ru.md)
 
-**Turn a GEDCOM family tree into a browsable, static family-history website.**
+**Turn a GEDCOM family tree into a ready-made family-history website, in one click.**
 
-Generate a website containing individual and family pages, a family tree, places, sources, a searchable media archive, and a map—ready to open locally or publish to a web host.
+Drop your `.ged` file (or a Webtrees ZIP export) on `tools\build_site.bat` and the site is built and opened in your browser. No server, no database, no installation beyond Python. The result is plain static HTML that works offline and can be copied to a flash drive or uploaded to any web host.
 
-## Features
+## What you get
 
-- **GEDCOM import:** build from a `.ged` file or a ZIP archive containing a GEDCOM export.
-- **Individual and family pages:** browse people, relationships, and life events.
-- **Family tree:** explore connected generations.
-- **Places and maps:** use location data from GEDCOM, KML/KMZ files, and project mapping data.
-- **Media archive:** include photographs and other files associated with the genealogy data.
-- **Face annotations:** read XMP face/name annotations and assist with matching names to people in the tree.
-- **Sources and search:** browse source records and search the generated site.
-- **Customization:** configurable themes, fonts, and project settings.
-- **Extensible:** add Python modules to extend site generation.
-- **Build diagnostics:** review issues reported during processing.
-
-## Quick start (Windows)
-
-1. Install **Python 3.10 or newer**.
-2. Extract the project archive, preserving its directory structure.
-3. Put your GEDCOM export in `project/` as `family.ged` (a ZIP export is also supported), or keep the file elsewhere and pass it to the build script.
-4. Place media files in `project/media/`.
-5. Before building, edit `project/config.ini` and add valid API keys for the map layers you intend to use (see [Project settings](#project-settings)).
-6. Run `gensite_onefile.py`.
-7. The generated website will be available in `site/`. The `project/` directory contains sample data, so you can simply run the script to see how it works.
-
-## Command-line usage
-
-Run from the project root:
-
-```bash
-python tools/build.py --gedcom project/family.ged --out site
-```
-
-The build script also supports options for project/config paths and KML files. See:
-
-```bash
-python tools/build.py --help
-```
-
-## Project settings
-
-Project options are configured in `project/config.ini`. Edit the file before building; rebuild the site after changing settings.
-
-- **Site identity:** `title` and `subtitle` set the website name and introductory text.
-- **Appearance:** `theme` selects the visual theme (`ivory`, `graphite`, `forest`, `sepia`, or `ocean`); `font` selects the font (`literata`, `inter`, `manrope`, or `ptsans`).
-- **Family tree:** `start_person` sets the starting individual (for example, `I1`; empty means the first person in the GEDCOM file); `generations` sets the number of ancestor generations shown.
-- **Media:** `media_mode = copy` copies media into the generated site, making it portable; `link` references the media folder instead.
-- **Face annotations:** `faces_unconfirmed = show` displays unconfirmed XMP name matches as suggestions; `hide` shows only confirmed matches listed in `project/name_aliases.csv`.
-- **Maps:** `map_light` and `map_dark` choose the default map layers for light and dark themes. Available layer IDs are listed in the `[maps]` section.
-
-**Map API keys must be added to `project/config.ini` before building.** In the `[keys]` section, replace `YOUR_API_KEY` with your own key for each provider used by the selected map layers. The sample configuration includes MapTiler and CARTO key fields and links to their key pages. Layers that do not require a key can be used without one. Do not publish your private API keys in a public repository.
+- Pages for every person and family, with events, notes and a link to the long notes of an event.
+- Interactive ancestor tree.
+- Places and a map: coordinates from GEDCOM and KML/KMZ/GPX files are used, and the missing ones are **found automatically by place name** .
+- Media archive: photos, documents, audio, video; files are linked to people by XMP face tags, folder names and file names.
+- Build report (`admin.html`) listing problems found in the data.
 
 ## Screenshots
 
-### Family tree
-| Dark theme | Light theme |
-|---|---|
-| ![Family tree — dark theme](screenshots/family-tree-dark.png) | ![Family tree — light theme](screenshots/family-tree-light.png) |
+| | Dark theme | Light theme |
+|---|---|---|
+| Family tree | ![Family tree, dark](screenshots/family-tree-dark.png) | ![Family tree, light](screenshots/family-tree-light.png) |
+| People | ![People, dark](screenshots/people-directory-dark.png) | ![People, light](screenshots/people-directory-light.png) |
+| Map | ![Map, dark](screenshots/places-map-dark.png) | ![Map, light](screenshots/places-map-light.png) |
+| Sources and documents | ![Sources, dark](screenshots/sources-documents-dark.png) | ![Sources, light](screenshots/sources-documents-light.png) |
 
-### People directory
-| Dark theme | Light theme |
-|---|---|
-| ![People directory — dark theme](screenshots/people-directory-dark.png) | ![People directory — light theme](screenshots/people-directory-light.png) |
 
-### Map
-| Dark theme | Light theme |
-|---|---|
-| ![Map — dark theme](screenshots/places-map-dark.png) | ![Map — light theme](screenshots/places-map-light.png) |
+## Quick start (Windows)
 
-### Sources and documents
-| Dark theme | Light theme |
-|---|---|
-| ![Sources and documents — dark theme](screenshots/sources-documents-dark.png) | ![Sources and documents — light theme](screenshots/sources-documents-light.png) |
+1. Install **Python 3.10 or newer** (python.org).
+2. Put your export in `project/` as `family.ged`, or drag the `.ged`/`.zip` file onto `tools\build_site.bat`. Photos and documents go to `project/media/` (or set `media_dir` in `project/config.ini`).
+3. Double-click `tools\build_site.bat`. The site appears in `site/` and opens automatically.
 
-## Project layout
+A single-file launcher, `gensite_onefile.py`, does the same without the `tools` folder.
+
+## Settings
+
+All options are in `project/config.ini`, each with a comment: title and theme, starting person of the tree, media folder and thumbnails, map layers, automatic coordinate search (`geocode`), offline map. Change a line, then rebuild. Map layers that need an API key (MapTiler, CARTO) take it from the `[keys]` section; do not publish your keys.
+
+Manual place coordinates go to `project/places_coords.csv` (`Place;Latitude;Longitude`); extra map layers from KML/KMZ/GPX files placed in `project/` are shown on the map under the name of the map stored in the file. More: `tools/MAPDATA.md` (maps), `tools/CONFIG_THUMBS.md` (thumbnails), `tools/gensite/modules/README.md` (extension modules).
+
+## Layout
 
 ```text
-project/                 # Your genealogy project data and settings
-  family.ged             # GEDCOM input (example/default name)
-  media/                 # Photos and other media
-  config.ini             # Project configuration
-  *.kml / *.kmz           # Optional map data
+project/                 # your data and settings
+  family.ged  media/  config.ini  *.kml  places_coords.csv  name_aliases.csv
 tools/
-  build_site.bat          # Windows build launcher
-  build.py                # Main build script
-  gensite/                # Generator modules and assets
-  gensite/modules/        # Extension modules
-site/                     # Generated website
-screenshots/              # README screenshot gallery
+  build_site.bat         # one-click build (Windows)
+  build.py  gensite/     # generator, assets, modules
+site/                    # generated website (open site/index.html)
 ```
 
-## Extending the generator
+## Privacy
 
-The generator supports extension modules in `tools/gensite/modules/`. An example module is included in the project; see the modules README for the extension interface and conventions.
+Check the result before publishing: GEDCOM files and media often contain data about living people and private documents.
 
-## Output
-
-The generated site is static HTML, CSS, and JavaScript. Open `site/index.html` in a browser or upload the contents of `site/` to a static web host. Some external map or online resources may depend on connectivity or their own configuration.
-
-## Data
-
-Use your own GEDCOM export and media collection. Check the generated output before publishing, especially if your genealogy data contains information about living people or private documents.

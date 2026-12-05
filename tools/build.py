@@ -65,11 +65,11 @@ def tick(i, n, what, name=""):
         note("%s %d из %d%s" % (what, i, n, (": " + name) if name else ""))
 
 
-from gensite import __version__, docconv, faces, gedcom, geo, geocode, media, model, plugins, render, textio
+from gensite import __version__, privacy, checks, timeline, deploy, docconv, faces, gedcom, geo, geocode, media, mentions, model, plugins, render, textio
 
 DEFAULTS = {"brand": "MEMORIOLA", "title": "Семейный архив", "subtitle": "Люди, документы и фотографии в одном архиве.",
-            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "media_dir": "", "faces_unconfirmed": "show", "thumbs": "yes", "thumb_px": "480", "thumb_min_kb": "160",
-            "map_light": "voyager", "map_dark": "cartod", "map_detail_km": "40", "map_fetch_km": "25", "map_offline": "yes", "map_download": "yes", "geocode": "yes", "geocode_limit": "900", "map_russia": "yes", "map_crimea": "yes", "map_max_mb": "100", "map_offline_attr": "© OpenStreetMap contributors, Natural Earth"}
+            "theme": "ivory", "font": "literata", "start_person": "", "generations": "4", "carto_key": "", "media_mode": "copy", "media_dir": "", "faces_unconfirmed": "show", "thumbs": "yes", "workers": "auto", "thumb_px": "480", "thumb_min_kb": "160",
+            "map_light": "voyager", "map_dark": "cartod", "map_detail_km": "40", "map_fetch_km": "25", "map_offline": "yes", "map_download": "yes", "geocode": "yes", "privacy": "no", "privacy_years": "100", "privacy_unknown": "no", "privacy_names": "initials", "privacy_media": "hide", "timeline": "yes", "admin_checks": "yes", "timeline_history": "yes", "timeline_scope": "region", "deploy": "", "deploy_repo": "", "deploy_branch": "gh-pages", "deploy_project": "", "deploy_domain": "", "deploy_noindex": "yes", "geocode_limit": "900", "map_russia": "yes", "map_crimea": "yes", "map_max_mb": "100", "map_offline_attr": "© OpenStreetMap contributors, Natural Earth"}
 # Слои карты по умолчанию (если в config.ini нет раздела [maps]). Формат: id: название | URL | макс. масштаб | авторство | имя ключа из [keys]
 DEFAULT_MAPS = [
     ["mt", "Basic (MapTiler)", "https://api.maptiler.com/maps/basic-v2/256/{z}/{x}/{y}.png?key={key}", 19, "© MapTiler, © OpenStreetMap contributors", "maptiler"],
@@ -207,7 +207,8 @@ def _pairs(text):
 def snippets(items, media_dir):
     """Первые строки текстовых файлов для миниатюр (до 40 строк, до 2600 знаков)."""
     out = {}
-    for k, it in enumerate(items, 1):
+
+    def one(it):
         if it["ext"] in docconv.EXTS and it["size"] <= DOC_LIMIT:      # Word и RTF: первые строки конвертированного текста
             note("читаю документ %s" % it["path"])
             md = docconv.to_md(os.path.join(media_dir, *it["path"].split("/")))
@@ -217,20 +218,20 @@ def snippets(items, media_dir):
             s = "\n".join([x for x in lines if x][:40])[:2600]
             if s:
                 out[it["path"]] = s
-            continue
+            return
         if it["ext"] in ("kml", "kmz", "gpx"):          # миниатюра: названия точек
             pts, _ = geo.parse_geo(os.path.join(media_dir, *it["path"].split("/")))
             s = "\n".join("\u2022 " + (p.get("name") or "Без названия") for p in pts[:40])[:2600]
             if s:
                 out[it["path"]] = s
-            continue
+            return
         if it["ext"] not in TEXT_EXT or it["size"] > 4000000:
-            continue
+            return
         try:
             with open(os.path.join(media_dir, *it["path"].split("/")), "rb") as f:
                 text = textio.decode_bytes(f.read(60000)).text
         except (OSError, ValueError):
-            continue
+            return
         if it["ext"] in ("html", "htm"):
             text = re.sub(r"(?is)<(script|style|head)[^>]*>.*?</\1>", " ", text)
             text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</h\d>|</li>", "\n", text)
@@ -241,6 +242,8 @@ def snippets(items, media_dir):
         s = "\n".join([x for x in lines if x][:40])[:2600]
         if s:
             out[it["path"]] = s
+
+    media.pmap(one, items)
     return out
 
 
@@ -284,7 +287,7 @@ def para_html(text):
     return "".join("<p>%s</p>" % "<br>".join(_h.escape(x) for x in p) for p in paras)
 
 
-def build_previews(items, media_dir):
+def build_previews(items, media_dir, mark=None):
     """Тексты для предпросмотра (txt, md, kml) в одном файле: работает и при открытии сайта без веб-сервера."""
     import html as _h
     from gensite import richtext
@@ -318,7 +321,7 @@ def build_previews(items, media_dir):
             md = docconv.to_md(full)
             if md:
                 total += len(md)
-                out[it["path"]] = {"k": "md", "h": richtext.render_md(md[:400000])}
+                out[it["path"]] = {"k": "md", "h": mark(richtext.render_md(md[:400000]), it) if mark else richtext.render_md(md[:400000])}
         elif ext in ("txt", "log", "csv", "tsv", "json", "xml", "md", "markdown") and it["size"] <= 400000 and total < 8000000:
             try:
                 with open(full, "rb") as f:
@@ -327,9 +330,9 @@ def build_previews(items, media_dir):
                 continue
             total += len(text)
             if ext in ("md", "markdown"):
-                out[it["path"]] = {"k": "md", "h": richtext.render(text)}
+                out[it["path"]] = {"k": "md", "h": mark(richtext.render(text), it) if mark else richtext.render(text)}
             elif ext == "txt" and not _looks_code(text):          # обычный текст: абзацы и поля, код остаётся как есть
-                out[it["path"]] = {"k": "md", "h": para_html(text)}
+                out[it["path"]] = {"k": "md", "h": mark(para_html(text), it) if mark else para_html(text)}
             else:
                 out[it["path"]] = {"k": "txt", "t": text}
     return out
@@ -507,14 +510,14 @@ def install_assets(out):
     emb = globals().get("EMBEDDED_ASSETS")
     if emb:                                    # запуск из одного файла: ресурсы лежат внутри
         fetch_assets()
-        for rel, data in emb.items():
+        extra = os.path.join(ROOT, "assets")   # можно положить рядом папку assets/fonts и assets/icons (tools/get_assets.py)
+        if os.path.isdir(extra):
+            shutil.copytree(extra, os.path.join(out, "assets"), dirs_exist_ok=True)
+        for rel, data in emb.items():          # встроенные css/js/svg записываются последними: старые копии рядом их не перекроют
             dest = os.path.join(out, "assets", *rel.split("/"))
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             with open(dest, "wb") as f:
                 f.write(data)
-        extra = os.path.join(ROOT, "assets")   # можно положить рядом папку assets/fonts и assets/icons (tools/get_assets.py)
-        if os.path.isdir(extra):
-            shutil.copytree(extra, os.path.join(out, "assets"), dirs_exist_ok=True)
     else:
         shutil.copytree(os.path.join(TOOLS, "gensite", "assets"), os.path.join(out, "assets"), dirs_exist_ok=True)
 
@@ -530,6 +533,8 @@ def main(argv=None):
     ap.add_argument("--clean", action="store_true", help="очистить папку результата (только если её создала эта программа)")
     ap.add_argument("--check", action="store_true", help="только прочитать файл и показать сводку, сайт не создавать")
     ap.add_argument("--open", action="store_true", help="открыть сайт в браузере после сборки")
+    ap.add_argument("--deploy", nargs="?", const="config", choices=list(deploy.TARGETS) + ["config"], help="после сборки опубликовать сайт: github, netlify или cloudflare (без значения: из deploy в config.ini)")
+    ap.add_argument("--no-build", action="store_true", help="не собирать сайт заново, только опубликовать уже собранный (с --deploy)")
     a = ap.parse_args(argv)
     for s in (sys.stdout, sys.stderr):
         try:
@@ -537,6 +542,13 @@ def main(argv=None):
         except Exception:
             pass
     interactive = argv is None and len(sys.argv) == 1
+    if a.no_build:
+        if not a.deploy:
+            print("--no-build работает только вместе с --deploy.")
+            return 2
+        cfgp = a.config or (os.path.join(ROOT, "project", "config.ini") if os.path.isfile(os.path.join(ROOT, "project", "config.ini")) else None)
+        cfg = load_config(cfgp)
+        return deploy.run(a.out, cfg["deploy"] if a.deploy == "config" else a.deploy, cfg)
     if not a.gedcom:
         if interactive or sys.stdin.isatty():
             a.gedcom = pick_input()
@@ -555,6 +567,7 @@ def main(argv=None):
     try:
         cfg = load_config(a.config)
         note("настройки: %s" % (a.config or "по умолчанию, config.ini не найден"))
+        note("потоков для тяжёлых этапов (миниатюры, видео, PDF, документы): %d" % media.set_workers(cfg.get("workers")))
         loaded = textio.read_text(a.gedcom)
     except (OSError, configparser.Error, ValueError) as e:
         print("Ошибка: %s" % e)
@@ -607,8 +620,22 @@ def main(argv=None):
         media_dir = next((d for d in media_dirs if _has_media(d)), None)
     if not media_dir:
         media_dir = ask_media_dir(([a.media] if a.media else []) + ([cfg_media] if cfg_media else []) + media_dirs)
-    items, rev, names = [], {}, []
+    items, rev, names, dq, dlinks = [], {}, [], [], []
     globals()["STEPS"] = 14 if media_dir else 8
+    priv = None
+    if str(cfg["privacy"]).strip().lower() in ("yes", "y", "1", "true", "да"):
+        step("Приватность: скрытие данных о живых людях")
+        try:
+            yrs = max(1, int(float(cfg["privacy_years"])))
+        except (TypeError, ValueError):
+            yrs = 100
+            problems.append("config.ini: privacy_years должно быть числом, взято 100")
+        lv = privacy.living(m, yrs, str(cfg["privacy_unknown"]).strip().lower() in ("yes", "y", "1", "true", "да"),
+                            privacy.read_overrides(os.path.join(project_dir, "privacy.csv") if project_dir else ""))
+        pre_idents = faces.idents(m)
+        priv = privacy.apply(m, lv, "hidden" if str(cfg["privacy_names"]).strip().lower() == "hidden" else "initials")
+        priv["idents"], priv["dropped"], priv["labels"] = pre_idents, [], 0
+        note("скрыты данные людей: %d (живыми считаются без даты смерти и моложе %d лет)" % (len(lv), yrs))
     step("Медиафайлы: поиск и копирование")
     if not media_dir:
         note("папка media не найдена или пуста, раздел «Медиа» не создаётся")
@@ -619,6 +646,11 @@ def main(argv=None):
         items, skipped = media.drop_cutouts(m, items)
         if skipped:
             note("пропущено фото cutout (не основные фото людей): %d" % skipped)
+        if priv:
+            before = {it["path"] for it in items}
+            items, nd, priv["labels"] = privacy.filter_media(items, priv, priv["idents"], faces, media, "keep" if str(cfg["privacy_media"]).strip().lower() == "keep" else "hide")
+            priv["dropped"] = sorted(before - {it["path"] for it in items})
+            note("приватность: файлов убрано с сайта %d, меток лиц живых убрано %d" % (nd, priv["labels"]))
         same = os.path.abspath(media_dir) == os.path.abspath(os.path.join(out, "media"))
         link_mode = cfg["media_mode"] == "link" and not same
         if link_mode:
@@ -629,6 +661,12 @@ def main(argv=None):
         if not link_mode:
             render.MEDIA_BASE = "media/"
             copied = 0 if same else media.sync(items, media_dir, os.path.join(out, "media"))
+            if priv and not same:                  # файлы с живыми людьми, оставшиеся от прежних сборок
+                for rel in priv["dropped"]:
+                    try:
+                        os.remove(os.path.join(out, "media", *rel.split("/")))
+                    except OSError:
+                        pass
             print("Медиа: %d файлов из %s%s" % (len(items), media_dir, "" if same else " (скопировано новых: %d)" % copied))
         else:
             print("Медиа: %d файлов из %s (без копирования, сайт ссылается на эту папку)" % (len(items), media_dir))
@@ -671,6 +709,12 @@ def main(argv=None):
         nm = faces.name_guess(m, items, rev, faces.name_map(m, items))
         if nm:
             note("привязок файлов к людям по названию файла и ID в названии: %d" % nm)
+        dlinks = faces.read_doc_links(os.path.join(project_dir, "doc_links.csv") if project_dir else "")
+        if dlinks:
+            lok, lout, lmiss = faces.apply_doc_links(m, items, rev, dlinks)
+            note("решений из doc_links.csv: подтверждено %d, отклонено %d" % (lok, lout))
+            problems += ["doc_links.csv: не найден файл или человек: %s" % x for x in lmiss[:50]]
+        dq = faces.doc_queue(m, items)
         if names:
             print("Лица (XMP): имён %d, сопоставлено с родословной %d, ждут подтверждения %d" % (
                 len(names), sum(1 for n in names if n["status"] == "подтверждено" or n["pid"]), len(faces.queue_rows(m, names))))
@@ -772,6 +816,7 @@ def main(argv=None):
     write(out, "assets/fonts.css", fonts_css(os.path.join(out, "assets", "fonts")))
     write(out, "data/config.js", "window.SITECFG=%s;\n" % json.dumps({"keys": cfg["keys"]}))
     start = pick_start(m, cfg)
+    render.set_sources_nav(m, items)
     npages = 5 + len(m.persons) + len(m.families) + len(m.places) + len(m.sources) + (1 if items else 0) + (1 if names else 0)
     step("Страницы сайта (всего около %d)" % npages)
     done_pages = [0]
@@ -786,16 +831,29 @@ def main(argv=None):
         if done_pages[0] <= 6 or done_pages[0] == npages or done_pages[0] % max(1, npages // 10) == 0:
             note("создано страниц: %d (последняя: %s)" % (done_pages[0], rel))
 
+    _no = ("no", "0", "false", "нет")
+    render.TL = {"on": str(cfg["timeline"]).strip().lower() not in _no, "scope": str(cfg["timeline_scope"]).strip().lower(),
+                 "hist": (timeline.DEFAULT_HISTORY if str(cfg["timeline_history"]).strip().lower() not in _no else []) + timeline.read_history(os.path.join(project, "history.csv") if project else "")}
+    render.HAS_DOCLINKS = bool(dq or dlinks)
     page("index.html", render.page_index, start, items, rev)
     page("people.html", render.page_people)
     page("places.html", render.page_places, has_map, bool(geofiles))
+    if has_map:
+        page("places-list.html", render.page_places_list)
     page("sources.html", render.page_sources, items, rev)
+    write(out, "data/gedcom.js", "window.GS_GED=%s;\n" % json.dumps({
+        "f": os.path.splitext(os.path.basename(a.gedcom))[0], "t": privacy.sanitize_gedcom(loaded.text, priv) if priv else loaded.text, "m": sorted(m.media_missing),
+        "p": [[p.xref, p.name, p.years()] for p in sorted(m.persons.values(), key=lambda p: p.sort_key())]}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     write(out, "data/tree.js", "window.GS_TREE=%s;\n" % json.dumps(render.tree_data(m, start, int(cfg["generations"])), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     page("tree.html", render.page_tree, start)
     if any(i["type"] in render.VISUAL for i in items):
         page("media.html", render.page_media, items, rev, len(names))
     if names:
-        page("faces.html", render.page_faces, names, rev)
+        page("names.html", render.page_names, names, rev, faces.raw_aliases(os.path.join(project_dir, "name_aliases.csv") if project_dir else ""))
+    if dq or dlinks:
+        page("doclinks.html", render.page_doclinks, dq, rev, dlinks)
+        write_csv(out, "data/doc_queue.csv", ["Файл", "Коллекция", "ID", "Человек", "Годы", "Совпадение"],
+                  [[d["item"]["path"], d["item"].get("collection") or "", p.id, p.name, p.years(), "имя и фамилия" if k == "doc" else "только инициалы"] for d in dq for p, k in d["cands"]])
     for p in m.persons.values():
         page("people/%s.html" % p.id, render.page_person, p)
         if getattr(p, "media_items", None) or getattr(p, "media_guess", None) or getattr(p, "doc_guess", None) or getattr(p, "media_amb", None):
@@ -815,7 +873,9 @@ def main(argv=None):
             write(out, "data/fgeo.js", "window.GS_FGEO=%s;\n" % json.dumps(fgeo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
         if geofiles:
             write(out, "data/geofiles.js", "window.GS_GEOFILES=%s;\n" % json.dumps(geofiles, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
-        write(out, "data/map.js", "window.GS_MAP=%s;\n" % json.dumps(mapd, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        _js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        write(out, "data/mapcfg.js", "window.GS_MAPCFG=%s;\n" % _js(render.MAP_CFG))   # общая настройка всех карт: слои, ключи, light/dark
+        write(out, "data/map.js", "window.GS_MAP=%s;\n" % _js({"places": mapd["places"]}))
         if use_off:
             write(out, "data/offline.js", "window.GS_OFFLINE=%s;\n" % (
                 json.dumps(dict(offline["pack"], placeholder=offline["placeholder"], attr=cfg.get("map_offline_attr", "")), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")))
@@ -825,7 +885,7 @@ def main(argv=None):
         write_csv(out, "data/places_unmatched.csv", ["Что", "Название", "Широта", "Долгота", "Упоминаний или папка"], geo.unmatched_rows(m, left))
     if items and media_dir:
         note("тексты для предпросмотра файлов")
-        write(out, "data/previews.js", "window.GS_PREVIEW=%s;\n" % json.dumps(build_previews(items, media_dir), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        write(out, "data/previews.js", "window.GS_PREVIEW=%s;\n" % json.dumps(build_previews(items, media_dir, mentions.Mentions(m, rev).annotate), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     if items:
         write(out, "data/media_index.json", json.dumps({"schema": 1, "items": [{k: i[k] for k in ("path", "collection", "type", "size", "mtime")} for i in items]}, ensure_ascii=False))
     if mods:
@@ -839,13 +899,21 @@ def main(argv=None):
     finfo = {"photos": sum(1 for i in items if i["faces"]), "names": len(names), "matched": sum(1 for n in names if n["pid"]),
              "queue": len(faces.queue_rows(m, names))} if names else None
     step("Служебные файлы: admin.html, README, контрольные суммы")
-    write(out, "admin.html", render.page_admin(m, cfg, {"file": os.path.basename(a.gedcom), "encoding": loaded.encoding, "note": loaded.note, "problems": problems, "faces": finfo}))
+    issues = checks.run(m)
+    write_csv(out, "data/checks.csv", ["Уровень", "Вид", "Описание", "ID", "Люди"],
+              [[{"err": "ошибка", "warn": "подозрение", "info": "сведения"}[i["lv"]], dict(checks.CATS)[i["c"]], i["t"], "; ".join(p.id for p in i["ps"]), "; ".join(p.name for p in i["ps"])] for i in issues])
+    write(out, "admin.html", render.page_admin(m, cfg, {"file": os.path.basename(a.gedcom), "encoding": loaded.encoding, "note": loaded.note, "problems": problems, "faces": finfo, "checks": issues, "privacy": ({"people": len(priv["ids"]), "files": len(priv["dropped"]), "labels": priv["labels"], "names": str(cfg["privacy_names"]).strip().lower()} if priv else None), "site": deploy.scan(out), "docq": {"docs": len(dq), "pairs": sum(len(d["cands"]) for d in dq), "links": len(dlinks)} if (dq or dlinks) else None}))
     write(out, "README.txt", readme(cfg, m))
     manifest(out)
     index = os.path.abspath(os.path.join(out, "index.html"))
     step_end()
     print("\nГОТОВО за %.1f с. Сайт: %s" % (time.time() - _ST["t0"], index))
     print("Замечаний к данным: %d (подробно в admin.html)" % len(problems) if problems else "Замечаний к данным нет")
+    if a.deploy:
+        step_end()
+        code = deploy.run(out, cfg["deploy"] if a.deploy == "config" else a.deploy, cfg)
+        if code:
+            return code
     if a.open:
         try:
             import webbrowser

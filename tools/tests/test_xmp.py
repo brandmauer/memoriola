@@ -94,8 +94,8 @@ class Matching(unittest.TestCase):
         self.assertEqual((names["Петров И."]["pid"], names["Петров И."]["status"]), ("I1", "предположение"))      # один инициал, отчество в тексте не названо
         self.assertEqual(names["Иван Сидоров"]["status"], "неоднозначно")   # двое тёзок: не угадываем
         self.assertIsNone(names["Иван Сидоров"]["pid"])
-        self.assertEqual(names["Мама"]["status"], "нет")
-        self.assertEqual(names["Кто-то Чужой"]["status"], "нет")
+        self.assertEqual(names["Мама"]["status"], "не сопоставлено")
+        self.assertEqual(names["Кто-то Чужой"]["status"], "не сопоставлено")
 
     def test_aliases_confirm_and_reject(self):
         m, items = prep(GED, ["Иван Сидоров", "Анна Петрова"])

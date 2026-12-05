@@ -506,6 +506,10 @@ def _doc_plain_to_md(t):
     return _tidy("\n\n".join(out))
 
 
+import threading
+_LO_LOCK = threading.Lock()
+
+
 def _external_doc(path):
     """Запасные способы для DOC: antiword, catdoc, LibreOffice. Возвращает Markdown или None."""
     for exe, args in (("antiword", ["-m", "cp1251.txt"]), ("catdoc", ["-d", "utf-8"])):
@@ -519,7 +523,7 @@ def _external_doc(path):
                 pass
     lo = shutil.which("soffice") or shutil.which("libreoffice")
     if lo:
-        with tempfile.TemporaryDirectory() as td:
+        with _LO_LOCK, tempfile.TemporaryDirectory() as td:      # два экземпляра LibreOffice с одним профилем мешают друг другу
             try:
                 subprocess.run([lo, "--headless", "--convert-to", "docx", "--outdir", td, path], capture_output=True, timeout=120)
                 f = os.path.join(td, os.path.splitext(os.path.basename(path))[0] + ".docx")

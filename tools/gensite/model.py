@@ -318,6 +318,7 @@ class Model:
         self.persons, self.families, self.sources = {}, {}, {}
         self.places, self.problems, self.notes, self.objects = {}, [], {}, {}
         self.obj_prim = set()
+        self.media_missing = set()      # ссылки на файлы из GEDCOM, которых нет в папке media
         self._xref, self._used, self._place_nodes = {}, set(), {}
         self._pkeys = {}        # название без регистра, ё и лишних пробелов -> место: «Москва» и «москва  » одно место
 

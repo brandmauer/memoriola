@@ -91,12 +91,17 @@
   function layout(r) { if (r.dir === -1) { measureD(r); placeD(r, 0); } else { measure(r); place(r, 0); } var out = []; flat(r, -r.cy, out); return out; }
 
   /* ---------- отрисовка ---------- */
+  var ct = 0;
   function rowEl(id) {
     var a = P[id], r = el('div', 'tr ' + (a[1] === 'm' ? 'm' : a[1] === 'f' ? 'f' : 'u')), im = av(a, ''), nm = el('span', 'nm', a[0]), yr = el('span', 'mu yr', years(a));
     r.setAttribute('data-id', id); r.tabIndex = 0; r.setAttribute('role', 'button'); r.title = a[0] + ' · ' + years(a);
     r.appendChild(im); r.appendChild(nm); r.appendChild(yr);
-    r.addEventListener('click', function () { if (!moved) go(id); });
-    r.addEventListener('dblclick', function () { location.href = 'people/' + id + '.html'; });
+    r.addEventListener('click', function (e) { if (moved) return; clearTimeout(ct); if (e.detail > 1) return; ct = setTimeout(function () { go(id); }, 260); });   // одинарный клик ждёт: двойной его отменяет
+    r.addEventListener('dblclick', function (e) {
+      clearTimeout(ct); e.preventDefault();
+      var a = document.createElement('a'); a.href = 'people/' + id + '.html'; a.style.display = 'none'; document.body.appendChild(a);
+      a.click();   // обычный переход по ссылке: site.js дописывает к адресу текущую тему и шрифт
+    });
     r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) recenter(id); else go(id); } });
     r.addEventListener('mouseover', function () { canvas.classList.add('ho'); mark(id, true); });
     r.addEventListener('mouseout', function () { canvas.classList.remove('ho'); mark(id, false); });
@@ -168,7 +173,7 @@
       canvas.appendChild(d); cards.push(d); CARDS.push({ x: n.px, y: n.py, w: CW, h: ch(n), n: n.c.m.length, s: n.c.m.map(function (id) { return P[id] ? P[id][1] : ''; }) });
       }
       n.kids.forEach(function (k) {
-        if (n.dir === 1) path(n.px + CW, n.py + (k.from || 0) * RH + RH / 2, k.px, k.pcy, n.kids.length > 1 && n.c.m.length > 1 ? 0.65 - 0.3 * (k.from || 0) : 0.5);   // линии разных строк карточки не сливаются
+        if (n.dir === 1) path(n.px + CW, n.py + (k.from || 0) * RH + RH / 2, k.px, k.pcy, 0.5);   // вертикальные участки всех линий ряда лежат на одной x
         else path(n.px, n.pcy, k.px + CW, k.pcy);
       });
     });

@@ -5,7 +5,7 @@ import os
 import re
 from collections import Counter
 
-from . import model as _model, textio
+from . import model as _model, ruvnames, textio
 
 ASPECT = 0.774            # соотношение сторон аватаров (ширина к высоте)
 OK = {"подтверждено", "подтвердить", "ok", "да", "confirmed", "yes"}
@@ -38,6 +38,117 @@ def read_aliases(path):
     return rows
 
 
+def raw_aliases(path):
+    """Те же строки name_aliases.csv без разбора: [имя, ID, коллекция, статус словами, ключ имени]. Нужны очереди подтверждения, чтобы дописать решения к имеющимся."""
+    rows = []
+    if not path or not os.path.isfile(path):
+        return rows
+    first = True
+    for r in csv.reader(io.StringIO(textio.read_text(path).text), delimiter=";"):
+        if not r or not any(x.strip() for x in r):
+            continue
+        if first and ("имя" in r[0].lower() or "name" in r[0].lower()):
+            first = False
+            continue
+        first = False
+        r = [x.strip() for x in r] + [""] * 4
+        st = r[3].lower() or ("подтверждено" if r[1] else "отклонено")
+        if r[0] and (st in OK or st in OUT):
+            rows.append([r[0], r[1].strip("@ "), r[2], "подтверждено" if st in OK else "отклонено", norm(r[0])])
+    return rows
+
+
+RM = {"удалено", "удалить", "удален", "удалён", "delete", "remove", "rm"}
+
+
+def path_key(s):
+    return (s or "").replace("\\", "/").strip().strip("/").casefold()
+
+
+def read_doc_links(path):
+    """doc_links.csv: Файл; ID; Статус (подтверждено, отклонено или удалено). Возвращает [[файл, ID, статус словами, ключ пути]]."""
+    rows = []
+    if not path or not os.path.isfile(path):
+        return rows
+    first = True
+    for r in csv.reader(io.StringIO(textio.read_text(path).text), delimiter=";"):
+        if not r or not any(x.strip() for x in r):
+            continue
+        if first and ("файл" in r[0].lower() or "file" in r[0].lower()):
+            first = False
+            continue
+        first = False
+        r = [x.strip() for x in r] + [""] * 3
+        st = r[2].lower() or "подтверждено"
+        if r[0] and r[1] and (st in OK or st in OUT or st in RM):
+            rows.append([r[0], r[1].strip("@ "), "подтверждено" if st in OK else "удалено" if st in RM else "отклонено", path_key(r[0])])
+    return rows
+
+
+def apply_doc_links(model, items, rev, links):
+    """Решения из doc_links.csv: подтверждённый документ становится файлом человека, отклонённый убирается из предположений и привязок,
+    удалённый ещё и теряет подчёркивание в тексте (model.doc_suppress: пары путь файла, ID человека).
+    Возвращает (подтверждено, отклонено или удалено, список строк, для которых не найден файл или человек)."""
+    by_id = {p.id: p for p in model.persons.values()}
+    by_xref = {(p.xref or "").strip("@"): p for p in model.persons.values()}
+    byk, byname = {}, {}
+    for it in items:
+        byk[path_key(it["path"])] = it
+        byname.setdefault(it["name"].casefold(), []).append(it)
+    ok = out = 0
+    miss = []
+    model.doc_suppress = set()
+    for file, pid, st, key in links:
+        it = byk.get(key)
+        if it is None and len(byname.get(os.path.basename(file.replace("\\", "/")).casefold(), [])) == 1:
+            it = byname[os.path.basename(file.replace("\\", "/")).casefold()][0]
+        p = by_id.get(pid) or by_xref.get(pid)
+        if not it or not p:
+            miss.append("%s; %s" % (file, pid))
+            continue
+        for attr in ("doc_guess", "media_amb", "media_guess"):
+            lst = getattr(p, attr, None)
+            if lst and it in lst:
+                lst.remove(it)
+        if not hasattr(p, "media_items"):
+            p.media_items = []
+        r = rev.setdefault(it["path"], [])
+        if st == "подтверждено":
+            if it not in p.media_items:
+                p.media_items.append(it)
+            if p not in r:
+                r.append(p)
+            ok += 1
+        else:
+            if it in p.media_items:
+                p.media_items.remove(it)
+            if p in r:
+                r.remove(p)
+            if st == "удалено":
+                model.doc_suppress.add((it["path"], p.id))
+            out += 1
+    return ok, out, miss
+
+
+def doc_queue(model, items):
+    """Документы, где имя человека найдено в тексте, но привязка не подтверждена: [{item, cands: [(человек, 'doc' или 'ini')]}].
+    doc: имя и фамилия (предположение), ini: только инициалы (неоднозначно)."""
+    q = {}
+    for p in model.persons.values():
+        mi = getattr(p, "media_items", [])
+        for it in getattr(p, "doc_guess", []):
+            if it not in mi:
+                q.setdefault(it["path"], {"item": it, "cands": {}})["cands"][p.id] = (p, "doc")
+        for it in getattr(p, "media_amb", []):
+            if it not in mi:
+                q.setdefault(it["path"], {"item": it, "cands": {}})["cands"].setdefault(p.id, (p, "ini"))
+    rows = []
+    for k in sorted(q, key=lambda x: (q[x]["item"].get("collection") or "", x.casefold())):
+        c = sorted(q[k]["cands"].values(), key=lambda t: (t[1] != "doc", t[0].sort_key()))
+        rows.append({"item": q[k]["item"], "cands": c})
+    return rows
+
+
 def _tokens(model):
     out = {}
     for p in model.persons.values():
@@ -56,12 +167,22 @@ _SURN_END = (("ская", "ский"), ("цкая", "цкий"), ("ова", "о�
 _TOK = re.compile(r"[^\W\d_]+\.?", re.U)
 
 
+_SURN_CASE_OV = re.compile(r"^(.{2,}(?:ов|ев|ин|ын))(?:ой|ую|ым|ых|ом|у|е|ы)$")
+_SURN_CASE_SK = re.compile(r"^(.{1,}ск)(?:ого|ому|им|ом|ой|ую|ие|их)$")
+
+
 def skey(w):
     """Ключ фамилии: мужская и женская формы дают один ключ (Иванова -> иванов, Тверская -> тверской)."""
     w = norm(w).replace(" ", "")
     for f, m in _SURN_END:
         if w.endswith(f) and len(w) > len(f):
             return w[:-len(f)] + m
+    m = _SURN_CASE_OV.match(w)                                 # падежи: Рыкову, Рыковым, Рыкове, Рыковой -> рыков
+    if m:
+        return m.group(1)
+    m = _SURN_CASE_SK.match(w)                                 # Тверского, Тверскому, Тверским -> тверской
+    if m:
+        return m.group(1) + "ий"
     return w
 
 
@@ -233,12 +354,25 @@ def idents(model):
     return out
 
 
+_PATR_OBL = ((re.compile(r"(ович|евич|ьич)(?:а|у|ем|е)$"), r"\1"), (re.compile(r"((?:ов|ев|ич)н)(?:ы|е|у|ой|ою)$"), r"\1а"))
+
+
+def patr_nom(w):
+    """Отчество в любом падеже -> именительный: «Михайловичу» -> михайлович, «Петровны» -> петровна. Остальные слова без изменений."""
+    for rx, rep in _PATR_OBL:
+        if rx.search(w):
+            return rx.sub(rep, w)
+    return w
+
+
 def toks(text):
     """Строка -> [(слово, инициал?)]. «И. И. Иванов», «Иванов И.И.», «Иван Петрович Иванов»."""
     res = []
     for t in _TOK.findall((text or "").replace("_", " ")):
         w = norm(t.rstrip("."))
         if w:
+            if len(w) >= 6:
+                w = patr_nom(w)
             res.append((w, len(w) == 1))
     return res
 
@@ -255,7 +389,8 @@ def _match(tk, idn):
         rest = [t for i, t in enumerate(tk) if i != si]
         if not rest:
             continue
-        sc, got_first, got_patr, bad, full_first = 0, False, False, False, False
+        sc, got_first, got_patr, bad, full_first, soft = 0, False, False, False, False, False
+        sg = ruvnames.surname_gender(tk[si][0])
         pinit = {patr[0]} if patr else {f[0] for f in idn["fathers"] if f}
         for w, ini in rest:
             if ini:
@@ -277,8 +412,12 @@ def _match(tk, idn):
                         bad = True
                 else:
                     got_patr = True                                 # отчество проверить не с чем: не повышает и не исключает
-            elif not got_first and w == first:
-                sc, got_first, full_first = sc + 3, True, True
+            elif not got_first and ruvnames.name_eq(w, first):
+                ne = ruvnames.name_eq(w, first)
+                if ne == 1 and sg and w in ruvnames.nominative and idn.get("sex") in ("m", "f") and sg != idn["sex"]:
+                    bad = True                                      # «Саша Иванова» не Александр Иванов: форма фамилии женская
+                else:
+                    sc, got_first, full_first, soft = sc + 3, True, ne == 2, soft or ne == 1
             else:
                 bad = True
             if bad:
@@ -291,6 +430,7 @@ def _match(tk, idn):
             best = max(best, sc)
             # все инициалы: отчество названо в тексте либо проверять нечего; либо имя названо полностью, а отчество известно и не противоречит отцу
             ex = got_patr or not (patr or idn["fathers"]) or (full_first and (not patr or not idn["fathers"] or patr_fits_father(patr, idn["fathers"])))
+            ex = ex and not soft                                    # уменьшительное имя («Миша» для Михаила): только предположение
             exact = exact or bool(ex)
             if prim:
                 pbest = max(pbest, sc)
@@ -451,7 +591,7 @@ def apply(model, items, rev, aliases, show_unconfirmed=True, folders=None):
         if key in cache:
             return cache[key]
         cand, _top = best_persons(name, ids)
-        res = (None, "нет", [])
+        res = (None, "не сопоставлено", [])
         if len(cand) > 1:                                   # тёзки: подсказка от имени папки
             fp = [x[0] for x in folders.get(path, []) if x[0] in cand]
             if len(fp) == 1:

@@ -122,6 +122,14 @@ def _kml_regex(text, base):
     return points, errors
 
 
+_BLANK = re.compile(r"^\s*(untitled(\s+(layer|map|folder|document))?(\s*\(?\d+\)?)?|new\s+layer|слой\s+без\s+(названия|имени)(\s*\d+)?|без\s+названия|безымянн\w+(\s+слой)?)\s*$", re.I)
+
+
+def blank_name(t):
+    """Служебное имя слоя («Untitled layer», «Слой без названия»): его не показываем."""
+    return bool(_BLANK.match(t or ""))
+
+
 def parse_kml(path):
     """-> (точки [{name, lat, lon, folder, desc, line?}], ошибки). Понимает .kml и .kmz, Folder, Point, линии, полигоны, MultiGeometry, gx:Track.
     Метка без имени получает название папки или «Без названия»."""
@@ -161,7 +169,8 @@ def parse_kml(path):
             t = _tag(ch)
             if t in ("Folder", "Document"):
                 nm = next((c.text for c in ch if _tag(c) == "name" and c.text), "")
-                walk(ch, (nm or "").strip() or folder)
+                nm = (nm or "").strip()
+                walk(ch, folder if (not nm or blank_name(nm)) else nm)
             elif t == "Placemark":
                 name = next((c.text.strip() for c in ch if _tag(c) == "name" and c.text and c.text.strip()), "")
                 desc = next((c.text.strip() for c in ch if _tag(c) == "description" and c.text and c.text.strip()), "") or ext_desc(ch)
@@ -315,7 +324,8 @@ def _title_cached(path, mtime):
     except (OSError, zipfile.BadZipFile, ET.ParseError, ValueError, TypeError):
         return base
     def own(el):
-        return next((c.text.strip() for c in el if _tag(c) == "name" and c.text and c.text.strip()), "")
+        t = next((c.text.strip() for c in el if _tag(c) == "name" and c.text and c.text.strip()), "")
+        return "" if blank_name(t) else t
     if path.lower().endswith(".gpx"):
         md = next((c for c in root if _tag(c) == "metadata"), None)
         t = own(md) if md is not None else ""

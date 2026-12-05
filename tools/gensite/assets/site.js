@@ -10,11 +10,11 @@
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
     try { if ((window.name || '').indexOf('gensite:') === 0) w = JSON.parse(window.name.slice(8)) || {}; } catch (e) {}
     var u = {}, mm = /[?&]gv=([^&#]*)/.exec(location.search);
-    if (mm) { try { var p = decodeURIComponent(mm[1]).split(','); u = { theme: p[0] || undefined, font: p[1] || undefined, t: +p[2] || 0 }; } catch (e) {} }
+    if (mm) { try { var p = decodeURIComponent(mm[1]).split(','); u = { theme: p[0] || undefined, font: p[1] || undefined, t: +p[2] || 0 }; if (p[5]) u.map = { tile: p[3] || '', off: p[4] === '1', th: p[5] }; } catch (e) {} }
     if ((w.t || 0) > (s.t || 0)) s = w;
     return (u.t || 0) > (s.t || 0) ? u : s;
   }
-  function gv() { return encodeURIComponent((S.theme || '') + ',' + (S.font || '') + ',' + (S.t || 0)); }
+  function gv() { var m = S.map || {}; return encodeURIComponent((S.theme || '') + ',' + (S.font || '') + ',' + (S.t || 0) + ',' + (m.tile || '') + ',' + (m.off ? 1 : 0) + ',' + (m.th || '')); }
   function decorate(a) {   // настройка едет в адресе страницы: не теряется, даже если браузер не делит хранилище между файлами
     if (!S.t) return;
     var h = a.getAttribute('href'); if (!h || h.charAt(0) === '#' || /^[a-z][a-z0-9+.-]*:/i.test(h) || a.hasAttribute('download') || a.hasAttribute('data-m') || a.target === '_blank') return;
@@ -38,6 +38,7 @@
     if (S.font) document.body.setAttribute('data-font', S.font);
   }
   apply();
+  window.GS_VIEW = { getMap: function () { return S.map || null; }, setMap: function (m) { S.map = m; save(); mark(); } };   // слой карты едет вместе с темой: хранилище, window.name и адрес страницы
   try { if ((S.theme || S.font) && (!window.name || window.name.indexOf('gensite:') === 0)) window.name = 'gensite:' + JSON.stringify(S); } catch (e) {}
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function icon(n) { return '<svg class="ic" viewBox="0 0 24 24"><use href="#i-' + n + '"/></svg>'; }
@@ -234,7 +235,7 @@
       faces.forEach(function (f) {        // рамки лиц из меток XMP: подтверждённые сплошные, предположения пунктиром
         var b = el(f[5] ? 'a' : 'div', 'ff' + (f[6] === 'подтверждено' ? '' : ' sug')), lb = el('span', 'fl', f[0]);
         b.style.left = (f[1] * 100) + '%'; b.style.top = (f[2] * 100) + '%'; b.style.width = (f[3] * 100) + '%'; b.style.height = (f[4] * 100) + '%';
-        if (f[5]) b.href = base + f[5]; b.title = f[0] + (f[6] && f[6] !== 'подтверждено' ? ' (' + f[6] + ')' : '');
+        if (f[5]) b.href = base + f[5];
         b.appendChild(lb); fw.appendChild(b);
       });
       node = fw;
@@ -270,14 +271,15 @@
     var open;
     if (it.map) { open = el('a', 'bt', 'Открыть на карте'); open.href = base + 'places.html?kml=' + encodeURIComponent(it.path); }
     else { open = el('a', 'bt', 'Открыть файл'); open.href = it.url; open.target = '_blank'; open.rel = 'noopener'; }
-    var bar = el('div', 'mv-bar'); bar.appendChild(open);
+    var bar = el('div', 'mv-bar');
     if (list.length > 1) {
-      var pv = el('button', 'ib', '‹'), nx = el('button', 'ib', '›'), c = el('span', 'mu sm', (i + 1) + ' из ' + list.length);
-      pv.setAttribute('aria-label', 'Назад'); nx.setAttribute('aria-label', 'Вперёд');
-      pv.onclick = function () { openViewer(list, (i + list.length - 1) % list.length); };
-      nx.onclick = function () { openViewer(list, (i + 1) % list.length); };
-      bar.appendChild(pv); bar.appendChild(c); bar.appendChild(nx);
-    }
+      var go = function (d) { return function () { openViewer(list, (i + list.length + d) % list.length); }; };
+      var mk = function (cls, txt, lab, d) { var b = el('button', cls, txt); b.setAttribute('aria-label', lab); b.onclick = go(d); return b; };
+      bar.appendChild(mk('ib', '‹', 'Назад', -1)); bar.appendChild(open); bar.appendChild(mk('ib', '›', 'Вперёд', 1));
+      bar.appendChild(el('span', 'mu sm mv-cnt', (i + 1) + ' из ' + list.length));
+      if ((it.type === 'photo' && IMG.indexOf(ext) > -1) || it.type === 'video') { view.appendChild(mk('mv-nav l', '‹', 'Назад', -1)); view.appendChild(mk('mv-nav r', '›', 'Вперёд', 1)); }   // у фото и видео стрелки ещё и поверх изображения
+      bar.classList.add('three');
+    } else bar.appendChild(open);
     side.appendChild(bar); wrap.appendChild(view); wrap.appendChild(side);
     var isDoc = !((it.type === 'photo' && IMG.indexOf(ext) > -1) || it.type === 'video' || it.type === 'audio');
     openModal(wrap, 'wide' + (isDoc ? ' doc' : ''), function () { viewer = null; });
@@ -299,6 +301,99 @@
     });
     openViewer(list, idx);
   });
+
+
+  /* ---------- персоналии и родство в текстах документов: окно при наведении ---------- */
+  (function () {
+    var pop = null, cur = null, tmo = 0, swt = 0;
+    var TT = { x: 'Точное совпадение с родословной', g: 'Предположение', a: 'Неоднозначно: возможные люди', k: 'По родословной (предположение)' };
+    function hide() { clearTimeout(tmo); clearTimeout(swt); if (pop && pop.parentNode) pop.parentNode.removeChild(pop); pop = null; cur = null; }
+    function later() { clearTimeout(tmo); tmo = setTimeout(function () { if (pop && pop.contains(document.activeElement) && /input|button/i.test(document.activeElement.tagName)) return; hide(); }, 300); }
+    function row(m) {
+      var a = el('a', 'ls'); a.href = base + 'people/' + m[0] + '.html';
+      if (m[5]) {      // одна найденная персона: её фото того же размера, что в разделе «Люди на фото»
+        var f = el('span', 'fth fc mpv'), u = 'url("' + base + m[5][1] + '")';
+        f.style.backgroundImage = u;
+        if (m[5][0] === 'c') { f.style.backgroundSize = m[5][2] + '% auto'; f.style.backgroundPosition = m[5][3] + '% ' + m[5][4] + '%'; }
+        else { f.style.backgroundSize = 'cover'; f.style.backgroundPosition = 'center 22%'; }
+        a.appendChild(f);
+      }
+      var g = el('div', 'gr'); g.appendChild(el('div', 'nm', m[1])); if (m[2]) g.appendChild(el('div', 'mu sm', m[2])); a.appendChild(g); return a;
+    }
+    function docPath() { return viewer && viewer.list && viewer.list[viewer.i] ? viewer.list[viewer.i].path : ''; }
+    function unwrap(t) { var p = t.parentNode; if (!p) return; p.replaceChild(document.createTextNode(t.textContent), t); p.normalize(); }
+    function refreshSpans() {   // страница «Люди в документах»: у удалённых сопоставлений нет подчёркивания
+      var path = docPath(); if (!window.GS_DQ || !path) return;
+      Array.prototype.forEach.call(document.querySelectorAll('.pnm,.pkn'), function (t) {
+        if (!t._m0) { try { t._m0 = JSON.parse(t.getAttribute('data-m') || '[]'); } catch (e) { t._m0 = []; } }
+        var k = t._m0.filter(function (x) { return window.GS_DQ.get(path, x[0]) !== 'rm'; });
+        if (k.length !== (JSON.parse(t.getAttribute('data-m') || '[]')).length) t.setAttribute('data-m', JSON.stringify(k));
+        t.classList.toggle('pno', !k.length);
+        if (!k.length && cur === t) hide();
+      });
+    }
+    if (window.MutationObserver) { var rq = 0; new MutationObserver(function () { clearTimeout(rq); rq = setTimeout(refreshSpans, 0); }).observe(document.body, { childList: true, subtree: true }); }
+    function acts(x) {   // кнопки «Да» и «Удалить» и поле «Другой человек» для сопоставленной персоны
+      var path = docPath(), w = el('div', 'mpa2'), lb = x[1] + (x[2] ? ' ' + x[2] : ''), bs = [];
+      function paint() { bs.forEach(function (b) { b[1].classList.toggle('on', window.GS_DQ.get(path, x[0]) === b[0]); }); }
+      [['ok', 'Да'], ['rm', 'Удалить']].forEach(function (z) {
+        var b = el('button', 'ch', z[1]); b.type = 'button'; bs.push([z[0], b]);
+        b.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var now = window.GS_DQ.get(path, x[0]); window.GS_DQ.set(path, x[0], now === z[0] ? '' : z[0], lb); paint();
+          if (z[0] === 'rm' || now === 'rm') { var t0 = cur; refreshSpans(); if (t0 && !t0.classList.contains('pno')) { hide(); show(t0, null); } }
+        });
+        w.appendChild(b);
+      });
+      var inp = el('input', 'in'); inp.setAttribute('list', 'dq-l'); inp.placeholder = 'Другой человек'; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('aria-label', 'Другой человек');
+      function go() { if (window.GS_DQ.other(path, x[0], inp.value)) { inp.value = ''; paint(); } }
+      inp.addEventListener('change', go); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      w.appendChild(inp); paint(); return w;
+    }
+    function rectFor(t, ev) {   // строка, на которой стоит указатель (метка может занимать несколько строк)
+      var rs = t.getClientRects(), i, q;
+      if (ev && ev.clientX != null && rs.length > 1) for (i = 0; i < rs.length; i++) { q = rs[i]; if (ev.clientX >= q.left && ev.clientX <= q.right && ev.clientY >= q.top && ev.clientY <= q.bottom) return q; }
+      return t.getBoundingClientRect();
+    }
+    function want(t, ev) {   // пока окно открыто, соседняя метка на пути к окну его не перехватывает: переключение с задержкой
+      clearTimeout(tmo); clearTimeout(swt);
+      if (cur === t) return;
+      if (pop && cur) { swt = setTimeout(function () { swt = 0; if (t.matches && !t.matches(':hover') && document.activeElement !== t) return; show(t, ev); }, 380); return; }
+      show(t, ev);
+    }
+    function show(t, ev) {
+      if (t.classList.contains('pno')) return;
+      if (cur === t) { clearTimeout(tmo); return; }
+      hide(); var m = []; try { m = JSON.parse(t.getAttribute('data-m') || '[]'); } catch (e) {}
+      var kin = t.hasAttribute('data-k'), st = kin ? 'k' : (t.className.match(/\bp(x|g|a)\b/) || [0, 'a'])[1];
+      pop = el('div', 'mpop'); cur = t;
+      if (kin || !(window.GS_DQ && docPath())) pop.appendChild(el('div', 'k', kin ? 'Родство: ' + t.getAttribute('data-k') : TT[st]));
+      if (kin) {
+        if (!m.length) pop.appendChild(el('div', 'mu sm', t.getAttribute('data-a') ? 'В родословной не определено (от: ' + t.getAttribute('data-a') + ')' : 'К документу не привязан человек, от которого можно определить родство.'));
+        else {
+          var last = null; m.forEach(function (x) { if (x[4] !== last) { last = x[4]; pop.appendChild(el('div', 'mu sm mpa', 'у ' + x[4] + ':')); } pop.appendChild(row(x)); if (window.GS_DQ && docPath()) pop.appendChild(acts(x)); });
+          pop.appendChild(el('div', 'mu sm mpn', TT.k));
+        }
+      } else {
+        m.forEach(function (x) { pop.appendChild(row(x)); if (window.GS_DQ && docPath()) pop.appendChild(acts(x)); });
+        if (!m.length) pop.appendChild(el('div', 'mu sm', 'Человек не найден.'));
+        if (st === 'a' && !t.textContent.match(/\s/) && !(window.GS_DQ && docPath())) pop.appendChild(el('div', 'mu sm mpn', 'В тексте названа только фамилия.'));
+      }
+      pop.addEventListener('mouseenter', function () { clearTimeout(tmo); clearTimeout(swt); }); pop.addEventListener('mouseleave', later);
+      document.body.appendChild(pop);
+      var r = rectFor(t, ev), w = pop.offsetWidth, h = pop.offsetHeight;
+      var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)), y = r.bottom + 2;
+      if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 2);
+      pop.style.left = x + 'px'; pop.style.top = y + 'px';
+    }
+    function tgt(e) { return e.target && e.target.closest ? e.target.closest('.pnm,.pkn') : null; }
+    document.addEventListener('mouseover', function (e) { var t = tgt(e); if (t) want(t, e); });
+    document.addEventListener('mouseout', function (e) { if (tgt(e)) { clearTimeout(swt); later(); } });
+    document.addEventListener('focusin', function (e) { var t = tgt(e); if (t) { clearTimeout(swt); hide(); show(t, null); } });
+    document.addEventListener('focusout', function (e) { if (tgt(e)) later(); });
+    document.addEventListener('click', function (e) { var t = tgt(e); if (t) { if (cur === t && e.pointerType === 'mouse') return; clearTimeout(swt); hide(); show(t, e); } else if (pop && !pop.contains(e.target)) hide(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  })();
 
   /* ---------- поиск: окно с фильтрами ---------- */
   var qb = document.getElementById('qb');
@@ -444,9 +539,11 @@
   sb.addEventListener('click', function () { var v = !st.classList.contains('on'); if (v) place(); st.classList.toggle('on', v); sb.classList.toggle('on', v); });
   st.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
-    S[b.getAttribute('data-k')] = b.getAttribute('data-v'); save(); apply(); render(); mark();
+    var kk = b.getAttribute('data-k'), vv = b.getAttribute('data-v');
+    if (kk === 'theme' && (vv === 'graphite') !== (curTheme() === 'graphite')) S.map = { tile: '', off: false, th: vv === 'graphite' ? 'd' : 'l' };   // светлая <-> тёмная: слой карты снова по config.ini
+    S[kk] = vv; save(); apply(); render(); mark();
   });
-  function resync() { var n = load(); if (n.theme !== S.theme || n.font !== S.font) { S = n; apply(); render(); } }
+  function resync() { var n = load(); if (n.theme !== S.theme || n.font !== S.font || JSON.stringify(n.map || {}) !== JSON.stringify(S.map || {})) { S = n; apply(); render(); } }
   window.addEventListener('storage', function (e) { if (e.key === KEY) resync(); });
   window.addEventListener('pageshow', resync); window.addEventListener('focus', resync);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) resync(); });
@@ -596,5 +693,49 @@
 (function () {   // «Предки и потомки»: на узком экране прокрутить так, чтобы был виден сам человек
   document.querySelectorAll('.pw3').forEach(function (w) {
     var b = w.querySelector('.rt0'); if (b && w.scrollWidth > w.clientWidth) w.scrollLeft += b.getBoundingClientRect().left - w.getBoundingClientRect().left - 12;
+  });
+})();
+
+(function () {   // документы: фильтр по расширению файла
+  'use strict';
+  var bs = document.querySelectorAll('.dxf [data-dx]'), g = document.getElementById('dmg'); if (!bs.length || !g) return;
+  Array.prototype.forEach.call(bs, function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-dx');
+      Array.prototype.forEach.call(bs, function (x) { x.classList.toggle('on', x === b); });
+      Array.prototype.forEach.call(g.querySelectorAll('.dc'), function (c) { c.hidden = !!v && c.getAttribute('data-dx') !== v; });
+    });
+  });
+})();
+
+(function () {   /* хронология: блок уходит в колонку, где по факту меньше содержимого */
+  'use strict';
+  var tlb = document.querySelector('.cols > div > .tlb'), cols = tlb && tlb.parentNode.parentNode, raf = 0;
+  if (!tlb || !cols) return;
+  function h(c, skip) {
+    var v = c.getBoundingClientRect().height;
+    if (skip && skip.parentNode === c) { var cs = getComputedStyle(skip); v -= skip.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0); }
+    return v;
+  }
+  function place() {
+    raf = 0;
+    if (getComputedStyle(cols).display !== 'grid' || getComputedStyle(tlb).display === 'none') return;
+    var a = cols.children[0], b = cols.children[1]; if (!a || !b) return;
+    var to = h(a, tlb) < h(b, tlb) ? a : b;
+    if (tlb.parentNode !== to) to.appendChild(tlb);
+  }
+  function plan() { if (!raf) raf = window.requestAnimationFrame ? requestAnimationFrame(place) : setTimeout(place, 0); }
+  plan(); window.addEventListener('load', plan); window.addEventListener('resize', plan);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(plan);
+  if (window.ResizeObserver) { var ro = new ResizeObserver(plan); Array.prototype.forEach.call(cols.children, function (c) { ro.observe(c); }); }
+})();
+
+(function () {   /* хронология: переключатели «История и эпоха» и «Близкие» */
+  'use strict';
+  Array.prototype.forEach.call(document.querySelectorAll('.tlb'), function (b) {
+    var tl = b.querySelector('.tl');
+    Array.prototype.forEach.call(b.querySelectorAll('[data-tl]'), function (x) {
+      x.addEventListener('click', function () { x.classList.toggle('on'); tl.classList.toggle('hide-' + x.getAttribute('data-tl'), !x.classList.contains('on')); });
+    });
   });
 })();

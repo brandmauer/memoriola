@@ -26,6 +26,37 @@ SKIP_EXT = {"xmp", "ini", "db", "tmp", "bak", "lnk"}
 TYPE_LABEL = {"photo": "Фото", "video": "Видео", "audio": "Аудио", "doc": "Документы", "other": "Прочее"}
 
 
+WORKERS = 4
+
+
+def set_workers(v):
+    """Число потоков для тяжёлых этапов: «auto» (по числу ядер, не больше 32) или число."""
+    global WORKERS
+    v = str(v or "auto").strip().lower()
+    try:
+        WORKERS = max(1, min(128, int(v))) if v != "auto" else max(1, min(32, os.cpu_count() or 4))
+    except ValueError:
+        WORKERS = max(1, min(32, os.cpu_count() or 4))
+    return WORKERS
+
+
+def pmap(fn, seq, workers=None):
+    """Параллельный map с сохранением порядка. Исключение в одной задаче не останавливает остальные: на её месте возвращается None."""
+    seq = list(seq)
+    w = max(1, min(workers or WORKERS, len(seq) or 1))
+
+    def safe(x):
+        try:
+            return fn(x)
+        except Exception:      # noqa: BLE001
+            return None
+    if w == 1:
+        return [safe(x) for x in seq]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=w) as ex:
+        return list(ex.map(safe, seq))
+
+
 def log(msg):
     """Строка хода работы в консоль (с отступом под заголовком этапа)."""
     print("      " + msg, flush=True)
@@ -62,31 +93,46 @@ def scan(root, problems=None):
             it = {"path": rel, "name": fn, "ext": ext, "type": kind(ext), "viewable": ext in VIEWABLE,
                   "size": st.st_size, "mtime": int(st.st_mtime), "collection": rel.split("/")[0] if "/" in rel else "",
                   "w": 0, "h": 0, "faces": [], "title": "", "date": "", "gps": None}
-            if it["type"] == "photo" and ext in ("jpg", "jpeg", "png", "tif", "tiff"):
-                x = xmp.read(full)                       # размеры и метки лиц (только заголовок файла)
-                it.update({k: x[k] for k in ("w", "h", "faces", "title", "date")})
-                if ext in ("jpg", "jpeg", "tif", "tiff"):
-                    it["gps"] = xmp.gps(full)
-                if x["err"] and problems is not None:
-                    problems.append("%s: не прочитаны метаданные (%s)" % (rel, x["err"]))
+            it["_full"] = full
             items.append(it)
+
+    def meta(it):          # размеры и метки лиц (только заголовок файла), GPS
+        if it["type"] == "photo" and it["ext"] in ("jpg", "jpeg", "png", "tif", "tiff"):
+            x = xmp.read(it["_full"])
+            it.update({k: x[k] for k in ("w", "h", "faces", "title", "date")})
+            if it["ext"] in ("jpg", "jpeg", "tif", "tiff"):
+                it["gps"] = xmp.gps(it["_full"])
+            if x["err"] and problems is not None:
+                problems.append("%s: не прочитаны метаданные (%s)" % (it["path"], x["err"]))
+    todo = [i for i in items if i["type"] == "photo" and i["ext"] in ("jpg", "jpeg", "png", "tif", "tiff")]
+    if todo:
+        log("метаданные XMP и GPS: файлов %d, потоков %d" % (len(todo), min(WORKERS, len(todo))))
+    pmap(meta, todo)
+    for it in items:
+        it.pop("_full", None)
     return sorted(items, key=lambda i: i["path"].lower())
 
 
 def sync(items, src, dest):
     """Копирует новые и изменённые файлы в dest. Лишние файлы в dest не удаляются. Возвращает число скопированных."""
-    n = 0
-    for k, it in enumerate(items, 1):
+    import threading
+    lk, cnt = threading.Lock(), [0, 0]
+
+    def one(arg):
+        k, it = arg
         s, d = os.path.join(src, *it["path"].split("/")), os.path.join(dest, *it["path"].split("/"))
         if os.path.exists(d):
             ds = os.stat(d)
             if ds.st_size == it["size"] and int(ds.st_mtime) >= it["mtime"] - 2:
-                continue
+                return
         os.makedirs(os.path.dirname(d), exist_ok=True)
         shutil.copy2(s, d)
-        n += 1
-        if n % 25 == 0:
-            log("скопировано %d новых файлов (просмотрено %d из %d)" % (n, k, len(items)))
+        with lk:
+            cnt[0] += 1
+            if cnt[0] % 25 == 0:
+                log("скопировано %d новых файлов (просмотрено %d из %d)" % (cnt[0], k, len(items)))
+    pmap(one, list(enumerate(items, 1)))
+    n = cnt[0]
     return n
 
 
@@ -145,6 +191,7 @@ def link(model, items):
                 if re.split(r"[\\/]", ref)[-1].casefold().startswith("cutout"):
                     continue                  # пропущенный cutout: не ошибка
                 problems.append("%s: файл из GEDCOM не найден в папке media: %s" % (p, ref))
+                model.media_missing.add(ref)
             elif it["path"] not in seen:
                 seen.add(it["path"])
                 p.media_items.append(it)
@@ -230,9 +277,10 @@ def make_playable(items, src, out, problems):
             problems.append("MP4 с кодеками, которые браузер не играет (H.265/HEVC и др.), не проверены: нужен ffmpeg в PATH")
         return 0
     todo += [i for i in items if i["ext"] in CHECK_MP4 and not _native_ok(os.path.join(src, *i["path"].split("/")))]   # MP4 не H.264/AAC: перекодируем
-    n = 0
-    log("нужно проверить или подготовить файлов: %d (ffmpeg: %s)" % (len(todo), ff))
-    for k, it in enumerate(todo, 1):
+    log("нужно проверить или подготовить файлов: %d (ffmpeg: %s, параллельно: %d)" % (len(todo), ff, max(1, min(WORKERS // 4, 8))))
+
+    def conv(arg):
+        k, it = arg
         s = os.path.join(src, *it["path"].split("/"))
         tgt = CONVERT.get(it["ext"], "mp4")
         rel = "play/" + it["path"] + "." + tgt
@@ -240,7 +288,7 @@ def make_playable(items, src, out, problems):
         if os.path.exists(d) and os.path.getsize(d) > 0 and int(os.stat(d).st_mtime) >= it["mtime"] - 2:
             it["play"] = rel
             log("уже готово (пропускаю) %d из %d: %s" % (k, len(todo), it["path"]))
-            continue
+            return 0
         log("ffmpeg %d из %d: %s -> .%s (большие файлы идут долго, это нормально)" % (k, len(todo), it["path"], tgt))
         os.makedirs(os.path.dirname(d), exist_ok=True)
         base = [ff, "-y", "-loglevel", "error", "-i", s]
@@ -261,12 +309,13 @@ def make_playable(items, src, out, problems):
                 break
         if ok:
             it["play"] = rel
-            n += 1
             log("  готово: %s (%.1f МБ)" % (rel, os.path.getsize(d) / 1048576))
-        else:
-            problems.append("%s: не удалось подготовить для воспроизведения (ffmpeg)" % it["path"])
-            if os.path.exists(d):
-                os.remove(d)
+            return 1
+        problems.append("%s: не удалось подготовить для воспроизведения (ffmpeg)" % it["path"])
+        if os.path.exists(d):
+            os.remove(d)
+        return 0
+    n = sum(r or 0 for r in pmap(conv, list(enumerate(todo, 1)), max(1, min(WORKERS // 4, 8))))
     return n
 
 
@@ -332,7 +381,12 @@ def make_images(items, src, out, problems):
         _ensure("pillow", "PIL")
         if any(i["ext"] in ("heic", "heif") for i in todo):
             _ensure("pillow-heif", "pillow_heif")        # без неё Pillow не читает HEIC/HEIF
-    for k, it in enumerate(todo, 1):
+    import threading
+    lk = threading.Lock()
+
+    def one(arg):
+        nonlocal n, miss, heif_miss
+        k, it = arg
         s = os.path.join(src, *it["path"].split("/"))
         rel = "play/" + it["path"] + ".jpg"
         d = os.path.join(out, *rel.split("/"))
@@ -357,17 +411,22 @@ def make_images(items, src, out, problems):
                             import pillow_heif  # noqa: F401
                             problems.append("%s: не удалось преобразовать в JPEG" % it["path"])
                         except ImportError:
-                            heif_miss += 1
+                            with lk:
+                                heif_miss += 1
                     else:
                         problems.append("%s: не удалось преобразовать в JPEG" % it["path"])
                 except ImportError:
-                    miss += 1
-                continue
-            n += 1
+                    with lk:
+                        miss += 1
+                return
+            with lk:
+                n += 1
         rel = os.path.relpath(done, out).replace(os.sep, "/")
         it["play"] = rel
         it["viewable"] = True
         play[it["path"]] = rel
+
+    pmap(one, list(enumerate(todo, 1)))
     if heif_miss:
         problems.append("HEIC/HEIF (%d шт.): нужна библиотека pillow-heif (pip install pillow-heif) или ffmpeg с поддержкой HEIC" % heif_miss)
     if miss:
@@ -387,19 +446,21 @@ def make_pdf_data(items, src, out):
     pdfs = [i for i in items if i["ext"] == "pdf" and i["size"] <= PDF_LIMIT]
     big = sum(1 for i in items if i["ext"] == "pdf" and i["size"] > PDF_LIMIT)
     log("PDF: %d шт.%s" % (len(pdfs), (", ещё %d крупнее %d МБ откроются по ссылке" % (big, PDF_LIMIT // 1048576)) if big else ""))
-    for k, it in enumerate(pdfs, 1):
+    def one(arg):
+        k, it = arg
         rel = "data/pdf/%s.js" % hashlib.sha1(it["path"].encode("utf-8")).hexdigest()[:16]
         d = os.path.join(out, *rel.split("/"))
         it["pdfd"] = rel
         if os.path.exists(d) and int(os.stat(d).st_mtime) >= it["mtime"] - 2:
-            continue
+            return 0
         prog(k, len(pdfs), "кодирую PDF", it["path"])
         os.makedirs(os.path.dirname(d), exist_ok=True)
         with open(os.path.join(src, *it["path"].split("/")), "rb") as f:
             b = base64.b64encode(f.read()).decode("ascii")
         with open(d, "w", encoding="ascii", newline="\n") as f:
             f.write("window.GS_PDFD=window.GS_PDFD||{};window.GS_PDFD[%s]=\"%s\";\n" % (__import__("json").dumps(it["path"]), b))
-        n += 1
+        return 1
+    n = sum(r or 0 for r in pmap(one, list(enumerate(pdfs, 1))))
     return n
 
 
@@ -436,8 +497,8 @@ def make_thumbs(items, src, out, problems):
     except ImportError:
         problems.append("Миниатюры фото (%d шт.): нужна библиотека Pillow (pip install pillow). Без неё сетки показывают оригиналы" % len(todo))
         return {}, 0
-    from concurrent.futures import ThreadPoolExecutor
-    res, fresh = {}, [0]
+    import threading
+    res, fresh, lk = {}, [0], threading.Lock()
     stamp = os.path.join(out, "thumbs", ".px")        # размер, с которым сделаны готовые миниатюры
     try:
         with open(stamp, encoding="utf-8") as f:
@@ -459,14 +520,14 @@ def make_thumbs(items, src, out, problems):
         except Exception:
             problems.append("%s: миниатюра не создана" % it["path"])
             return it["path"], None
-        fresh[0] += 1
+        with lk:
+            fresh[0] += 1
         x = d if os.path.exists(d) else d[:-4] + ".png"
         return it["path"], os.path.relpath(x, out).replace(os.sep, "/")
 
-    with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 2)) as ex:
-        for path, rel in ex.map(job, todo):
-            if rel:
-                res[path] = rel
+    for r in pmap(job, todo):
+        if r and r[1]:
+            res[r[0]] = r[1]
     try:
         os.makedirs(os.path.dirname(stamp), exist_ok=True)
         with open(stamp, "w", encoding="utf-8") as f:

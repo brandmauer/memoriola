@@ -1,10 +1,11 @@
 /* Карта мест. Собственная реализация на растровых тайлах, без библиотек.
-   Данные: data/map.js (GS_MAP: слои, ключи, места), data/offline.js (GS_OFFLINE, читается только в режиме «Офлайн»). Список слоёв и ключи API задаются в project/config.ini
+   Данные: data/mapcfg.js (GS_MAPCFG: слои, ключи, light/dark: общие для всех карт), data/map.js (GS_MAP: места), data/offline.js (GS_OFFLINE, читается только в режиме «Офлайн»). Список слоёв и ключи API задаются в project/config.ini
    (разделы [maps] и [keys]). Слой по умолчанию зависит от темы: map_light / map_dark. */
 (function () {
   'use strict';
   var D = window.GS_MAP, box = document.getElementById('mapbox');
   if (!D || !box) return;
+  if (window.GS_MAPCFG) for (var ck in window.GS_MAPCFG) if (ck !== 'places') D[ck] = window.GS_MAPCFG[ck];   // слои, ключи и слой по умолчанию: одни на все карты (data/mapcfg.js)
   var EMB = box.classList.contains('emb'), BASE = box.getAttribute('data-base') || '';   // EMB: мини-карта на странице человека, без кнопок и панелей
   var KEYS = D.keys || {}, DARK = { graphite: 1 };
   var TL = {};
@@ -13,6 +14,8 @@
   if (!TIDS.length) return;
   var CATS = D.cats, PL = D.places, ST = { tile: '', off: false, hide: {}, open: {}, colors: {} };
   try { var sv = JSON.parse(localStorage.getItem('gensite.map2') || '{}'); for (var k in sv) ST[k] = sv[k]; } catch (e) {}
+  var VM = window.GS_VIEW && window.GS_VIEW.getMap();   // слой карты, общий для всех страниц сайта (едет вместе с темой)
+  if (VM && VM.th) { ST.tile = VM.tile || ''; ST.off = !!VM.off; ST.th = VM.th; }
   if (ST.v !== 3) { ST.v = 3; ST.hide = {}; ST.open = {}; }   // первый заход (или старый формат): все категории включены и свёрнуты
   var PM = window.GS_PM || {}, FG = window.GS_FGEO || {};
   if (EMB) {   // только места этого человека; слой и цвета те же, что на странице «Места»
@@ -23,6 +26,8 @@
     var t = document.body.getAttribute('data-theme'), id = DARK[t] ? D.dark : D.light;
     return TL[id] ? id : TIDS[0];
   }
+  function zCap(z) { return Math.min(z, ST.off ? OZ : TL[curTile()][2]); }   // не выше предела выбранной подложки
+  function isAuto(p) { return /^OpenStreetMap/.test(p.src || ''); }   // координаты найдены автоматически
   function curTile() { return ST.tile && TL[ST.tile] ? ST.tile : themeTile(); }
   function noKey(T) { return !!(T[4] && !KEYS[T[4]]); }
   function tileUrl(T) {
@@ -30,10 +35,15 @@
     if (T[4] && KEYS[T[4]]) return u.replace('{key}', encodeURIComponent(KEYS[T[4]]));
     return u.replace(/[?&][a-z_]+=\{key\}/, '');
   }
-  var TH0 = document.body.getAttribute('data-theme');
-  if (ST.th !== TH0) { ST.tile = ''; ST.off = false; ST.th = TH0; }   // тема сменилась: слой карты снова выбирается по теме
+  function mode() { return DARK[document.body.getAttribute('data-theme')] ? 'd' : 'l'; }   // светлая или тёмная тема: между светлыми темами слой не сбрасывается
+  function keep() {   // выбор слоя общий для всех карт сайта: пишется в хранилище и со страницы человека
+    try { var o = JSON.parse(localStorage.getItem('gensite.map2') || '{}') || {}; o.v = 3; o.th = ST.th; o.tile = ST.tile; o.off = ST.off; localStorage.setItem('gensite.map2', JSON.stringify(o)); } catch (e) {}
+    if (window.GS_VIEW) window.GS_VIEW.setMap({ tile: ST.tile, off: ST.off, th: ST.th });
+  }
+  var TH0 = mode();
+  if (ST.th !== TH0) { ST.tile = ''; ST.off = false; ST.th = TH0; keep(); }   // светлая/тёмная тема сменилась: слой снова выбирается по config.ini
   for (var c in ST.colors) if (CATS[c]) CATS[c][1] = ST.colors[c];
-  function save() { if (EMB) return; try { localStorage.setItem('gensite.map2', JSON.stringify(ST)); } catch (e) {} }
+  function save() { if (EMB) { keep(); return; } keep(); try { localStorage.setItem('gensite.map2', JSON.stringify(ST)); } catch (e) {} }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   var mp = document.getElementById('mp'), attr = document.getElementById('attr');
@@ -410,19 +420,21 @@
       Object.keys(CATS).forEach(function (k) { if (p.n[k]) lines += '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="width:9px;height:9px;border-radius:2px;background:' + CATS[k][1] + '"></i>' + esc(CATS[k][0]) + ' ' + p.n[k] + '</span>'; });
       var ppl = p.people.slice(0, 8).map(function (x) { return '<a href="' + BASE + 'people/' + esc(x[0]) + '.html" style="display:block">' + esc(x[1]) + ' <span class="mu sm">' + esc(x[2]) + '</span></a>'; }).join('');
       m += '<div class="pop" style="left:' + (q[0] - x0) + 'px;top:' + (q[1] - y0) + 'px"><b>' + esc(p.name) + '</b><div class="sm" style="margin:4px 0">' + lines + '</div>' + (p.ap ? '<div class="sm mu" style="margin-bottom:4px">Координаты приблизительные (найден более крупный пункт)</div>' : '') + ppl +
-           '<a class="sm" href="' + BASE + 'places/' + esc(p.id) + '.html" style="color:var(--ac)">Открыть место →</a></div>';
+           (EMB ? '<a class="sm" href="' + BASE + 'places.html#' + esc(p.id) + '" style="color:var(--ac)">Открыть место</a>' : '<a class="sm" href="#' + esc(p.id) + '" data-zp="' + V.sel + '" style="color:var(--ac)">Открыть место</a> <a class="sm mu" href="' + BASE + 'places/' + esc(p.id) + '.html" style="margin-left:10px">Страница места</a>') + '</div>';
     }
     mp.insertAdjacentHTML('beforeend', m);
   }
-  function fit(onlyK, fi) {   // fi: показать только точки и линии файла с этим номером
+  function fit(onlyK, fi, one) {   // fi: показать только точки и линии файла с этим номером; one: приблизить только эту метку (и её линию)
     var P = PL.filter(ecat); if (!P.length) P = PL;
     var KV = KP.filter(function (k) { return kv(k) && (fi == null || k.fi === fi); }), KL = []; KV.forEach(function (k) { (k.line || []).forEach(function (r) { KL.push({ lat: r[0], lon: r[1] }); }); });
-    P = onlyK === true ? KV.concat(KL) : P.concat(KV, KL); if (!P.length) return;
+    P = onlyK === true ? KV.concat(KL) : P.concat(KV, KL);
+    if (one) { P = [one]; (one.line || []).forEach(function (r) { P.push({ lat: r[0], lon: r[1] }); }); }
+    if (!P.length) return;
     var la = P.map(function (p) { return p.lat; }), lo = P.map(function (p) { return p.lon; });
     var a = Math.min.apply(0, la), b = Math.max.apply(0, la), c = Math.min.apply(0, lo), d = Math.max.apply(0, lo);
     V.lat = (a + b) / 2; V.lon = (c + d) / 2;
     var mpn = document.getElementById('mpanel'), pw = !EMB && mpn && box.clientWidth > 900 && !mpn.classList.contains('off') ? 340 : 0, W = (box.clientWidth - pw) * 0.8, H = box.clientHeight * 0.75, mx = ST.off ? OZ : TL[curTile()][2];
-    for (var z = Math.min(mx, 12); z > 2; z--) { var p1 = wp(b, c, z), p2 = wp(a, d, z); if (Math.abs(p2[0] - p1[0]) <= W && Math.abs(p2[1] - p1[1]) <= H) break; }
+    for (var z = Math.min(mx, one && P.length === 1 ? 17 : 12); z > 2; z--) { var p1 = wp(b, c, z), p2 = wp(a, d, z); if (Math.abs(p2[0] - p1[0]) <= W && Math.abs(p2[1] - p1[1]) <= H) break; }
     V.z = Math.max(ST.off ? 2 : 3, z);
     if (EMB && P.length === 1) V.z = Math.min(V.z, 10);
     if (pw) { var cc = wp(V.lat, V.lon, V.z), sh = iw(cc[0] + pw / 2, cc[1], V.z); V.lon = sh[1]; }   // сдвиг: метки остаются слева от панели
@@ -555,18 +567,23 @@
     if (fh) { var g1 = GF[+fh.getAttribute('data-fh')]; g1.hide = !g1.hide; if (g1.hide && V.ks != null && KP[V.ks] && KP[V.ks].fi === +fh.getAttribute('data-fh')) V.ks = null; list(); render(); return; }
     if (fo) { var fn = +fo.getAttribute('data-f'), g2 = GF[fn]; g2.open = !g2.open; V.ks = null; V.sel = null; V.grp = null; if (g2.open && !g2.hide) fit(true, fn); list(); render(); return; }
     if ((kp || p) && mob()) pane('mpanel', false);
-    if (kp) { V.ks = +kp.getAttribute('data-kp'); V.sel = null; var kq = KP[V.ks]; V.lat = kq.lat; V.lon = kq.lon; V.z = Math.max(V.z, 9); list(); render(); }
+    if (kp) { V.ks = +kp.getAttribute('data-kp'); V.sel = null; var kq = KP[V.ks]; V.lat = kq.lat; V.lon = kq.lon; V.z = zCap(17); list(); render(); }
     if (z) { var v = z.getAttribute('data-z'); zoom(v === 'fit' ? 'fit' : +v); }
     if (l) {
       var v2 = l.getAttribute('data-l'); note = ''; fails = 0; loads = 0;
       if (v2 === 'off' && NOOFF) return;
       if (v2 === 'off') { ST.off = true; V.z = Math.min(V.z, OZ); } else { ST.off = false; ST.tile = v2; V.z = Math.min(V.z, TL[v2][2]); }
-      ST.th = document.body.getAttribute('data-theme');
+      ST.th = mode();
       save(); ui(); render(); pane('lyr', false);
     }
     if (c) { var k = c.getAttribute('data-hc'); ST.hide[k] = !ST.hide[k]; save(); ui(); render(); }
     else if (oc) { var k2 = oc.getAttribute('data-oc'); ST.open[k2] = !ST.open[k2]; save(); list(); }
-    if (p) { V.ks = null; V.grp = null; V.sel = +p.getAttribute('data-p'); var q = PL[V.sel]; V.lat = q.lat; V.lon = q.lon; V.z = Math.max(V.z, 9); list(); render(); }
+    if (p) { V.ks = null; V.grp = null; V.sel = +p.getAttribute('data-p'); var q = PL[V.sel]; V.lat = q.lat; V.lon = q.lon; V.z = isAuto(q) ? zCap(12) : Math.max(V.z, 9); list(); render(); }
+  });
+  document.addEventListener('click', function (e) {   // «Открыть место»: карта приближается к точке, список и страница не открываются
+    var z = e.target.closest ? e.target.closest('[data-zp]') : null; if (!z || EMB) return;
+    e.preventDefault(); var q = PL[+z.getAttribute('data-zp')]; if (!q) return;
+    V.ks = null; V.grp = null; V.sel = +z.getAttribute('data-zp'); V.lat = q.lat; V.lon = q.lon; V.z = isAuto(q) ? zCap(12) : zCap(15); render();
   });
   document.addEventListener('input', function (e) {
     var t = e.target, k = t.getAttribute && t.getAttribute('data-cc');
@@ -574,10 +591,20 @@
   });
   window.addEventListener('resize', render);
   if (window.MutationObserver) new MutationObserver(function () {
-    var t = document.body.getAttribute('data-theme'); if (t === ST.th) return;
-    ST.th = t; ST.tile = ''; ST.off = false; note = ''; fails = 0; loads = 0; save();
+    var t = mode(); if (t === ST.th) { render(); return; }
+    ST.th = t; ST.tile = ''; ST.off = false; note = ''; fails = 0; loads = 0; save(); keep();
     V.z = Math.min(V.z, TL[curTile()][2]); ui(); render();
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', function (e) {   // другая вкладка или карта сменила слой: эта карта следует за ней
+    if (e.key !== 'gensite.map2' || !e.newValue) return;
+    try {
+      var o = JSON.parse(e.newValue) || {}; if (o.th !== mode()) return;
+      var nt = o.tile && TL[o.tile] ? o.tile : '', no = !!o.off && !NOOFF;
+      if (nt === ST.tile && no === ST.off) return;
+      ST.tile = nt; ST.off = no; ST.th = o.th; note = ''; fails = 0; loads = 0;
+      V.z = Math.min(V.z, no ? OZ : TL[curTile()][2]); ui(); render();
+    } catch (x) {}
+  });
   ui(); fit();
   (function () {   // ?kml=путь: метки из KML/KMZ-файла источников поверх карты
     var m = /[?&]kml=([^&]+)/.exec(location.search || ''); if (!m || EMB) return;
@@ -587,7 +614,7 @@
       if (!d || d.k !== 'kml') { note = 'Не удалось прочитать ' + KN + '. '; render(); return; }
       GF = []; KP = d.p.map(function (r) { return { name: r[0], lat: r[1], lon: r[2], folder: r[3], desc: r[4], line: r[5] || null }; });
       var mk = /[?&]k=(\d+)/.exec(location.search || ''); V.ks = mk && KP[+mk[1]] ? +mk[1] : null;   // ?k=N: открыта точка N, видны все точки файла
-      ui(); fit(true); render();
+      ui(); fit(true, null, V.ks != null ? KP[V.ks] : null); render();   // выбрана точка: карта приближена только к ней
     }
     if (window.GS_PREVIEW) return use();
     var s = document.createElement('script'); s.src = 'data/previews.js'; s.onload = use; s.onerror = function () { window.GS_PREVIEW = {}; use(); }; document.head.appendChild(s);
@@ -598,9 +625,9 @@
     var la = +m[1], lo = +m[2]; if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return;
     KN = fl ? dec(fl).split('/').pop() : 'Координаты';
     GF = []; KP = [{ name: nm ? dec(nm) : 'Точка', lat: la, lon: lo, folder: 'GPS', desc: '', line: null }];
-    V.ks = 0; ui(); fit(true); V.z = Math.max(V.z, Math.min(14, ST.off ? OZ : TL[curTile()][2])); V.lat = la; V.lon = lo; render();
+    V.ks = 0; ui(); fit(true); V.z = zCap(17); V.lat = la; V.lon = lo; render();
   })();
   var h = EMB ? '' : (location.hash || '').slice(1);
-  PL.forEach(function (p, i) { if (p.id === h) { V.sel = i; V.lat = p.lat; V.lon = p.lon; V.z = Math.max(V.z, 9); } });
+  PL.forEach(function (p, i) { if (p.id === h) { V.sel = i; V.lat = p.lat; V.lon = p.lon; V.z = isAuto(p) ? zCap(12) : zCap(14); } });
   render();
 })();

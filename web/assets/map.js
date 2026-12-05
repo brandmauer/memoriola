@@ -1,10 +1,11 @@
 /* Карта мест. Собственная реализация на растровых тайлах, без библиотек.
-   Данные: data/map.js (GS_MAP: слои, ключи, места), data/offline.js (GS_OFFLINE, читается только в режиме «Офлайн»). Список слоёв и ключи API задаются в project/config.ini
+   Данные: data/mapcfg.js (GS_MAPCFG: слои, ключи, light/dark: общие для всех карт), data/map.js (GS_MAP: места), data/offline.js (GS_OFFLINE, читается только в режиме «Офлайн»). Список слоёв и ключи API задаются в project/config.ini
    (разделы [maps] и [keys]). Слой по умолчанию зависит от темы: map_light / map_dark. */
 (function () {
   'use strict';
   var D = window.GS_MAP, box = document.getElementById('mapbox');
   if (!D || !box) return;
+  if (window.GS_MAPCFG) for (var ck in window.GS_MAPCFG) if (ck !== 'places') D[ck] = window.GS_MAPCFG[ck];   // слои, ключи и слой по умолчанию: одни на все карты (data/mapcfg.js)
   var EMB = box.classList.contains('emb'), BASE = box.getAttribute('data-base') || '';   // EMB: мини-карта на странице человека, без кнопок и панелей
   var KEYS = D.keys || {}, DARK = { graphite: 1 };
   var TL = {};

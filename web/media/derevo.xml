@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Упрощённое дерево рода Соколовых. Данные вымышлены. -->
+<tree name="Соколовы" updated="2026-11-27" generations="5">
+  <description>Дерево от Ивана Петровича Соколова (1890) до правнуков. Рязанская и калужская ветви присоединены по женским линиям.</description>
+  <person id="I1" sex="M" born="1890" died="1962" place="Тула">
+    <name>Иван Соколов</name><full>Иван Петрович Соколов</full><occupation>столяр</occupation>
+    <note>Основатель тульской ветви. Прозвище «Ванюша».</note>
+    <spouse id="I2" married="1913-04-24" place="Тула">
+      <name>Мария Ивановна Соколова (Орлова)</name><occupation>швея</occupation>
+    </spouse>
+    <children>
+      <person id="I5" sex="M" born="1915" died="1985" place="Тула"><name>Пётр Иванович Соколов</name><occupation>инженер</occupation>
+        <spouse id="I8" married="1943-08-14" place="Москва"><name>Ольга Фёдоровна Соколова (Никитина)</name><occupation>библиотекарь</occupation></spouse>
+        <children>
+          <person id="I12" sex="M" born="1945"><name>Александр Петрович Соколов</name><occupation>физик</occupation>
+            <children><person id="I21" sex="M" born="1972"><name>Андрей Александрович Соколов</name><occupation>программист</occupation></person><person id="I22" sex="F" born="1975"><name>Екатерина Александровна Соколова</name><occupation>художник</occupation></person></children></person>
+          <person id="I13" sex="F" born="1949"><name>Татьяна Петровна Морозова</name><occupation>музыкант</occupation></person>
+          <person id="I14" sex="M" born="1952" died="2015"><name>Сергей Петрович Соколов</name><occupation>архитектор</occupation></person>
+        </children>
+      </person>
+      <person id="I6" sex="F" born="1920" died="2003" place="Тула"><name>Елена Ивановна Кузнецова</name><occupation>врач</occupation>
+        <spouse id="I11" married="1944-04-22" place="Калуга"><name>Михаил Андреевич Кузнецов</name><occupation>шофёр</occupation></spouse>
+        <children><person id="I15" sex="F"><name>Галина Михайловна Лебедева</name><occupation>химик</occupation></person><person id="I16" sex="M" born="1950"><name>Дмитрий Михайлович Кузнецов</name><occupation>пилот</occupation></person></children></person>
+      <person id="I7" sex="M" born="1923" died="1943" place="Тула"><name>Николай Иванович Соколов</name><occupation>красноармеец</occupation><note>Погиб под Сталинградом 15 апреля 1943 года.</note></person>
+    </children>
+  </person>
+  <person id="I3" sex="M" born="1888" place="Рязань"><name>Фёдор Семёнович Никитин</name><occupation>железнодорожник</occupation>
+    <spouse id="I4"><name>Анна Павловна Никитина (Белова)</name><occupation>учительница</occupation></spouse>
+    <children><person id="I8" ref="true"/><person id="I9" sex="M" born="1922" died="1990"><name>Василий Фёдорович Никитин</name><occupation>агроном</occupation></person></children>
+  </person>
+  <legend>sex: M — мужчина, F — женщина; ref — ссылка на человека, описанного выше.</legend>
+</tree>
